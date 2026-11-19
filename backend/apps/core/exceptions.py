@@ -1,0 +1,40 @@
+"""One error shape for the whole API, so the frontend can map it to friendly messages.
+
+{"error": {"status": 400, "code": "validation_error", "message": "...", "fields": {...}}}
+"""
+
+from rest_framework import status
+from rest_framework.views import exception_handler
+
+DEFAULT_MESSAGES = {
+    400: "Some of the information you entered isn't valid.",
+    401: "Please log in to continue.",
+    403: "You don't have permission to do that.",
+    404: "We couldn't find what you were looking for.",
+    405: "That action isn't supported.",
+    429: "Too many requests. Please wait a moment and try again.",
+}
+
+
+def api_exception_handler(exc, context):
+    response = exception_handler(exc, context)
+    if response is None:
+        return None  # unhandled -> Django returns a 500 (no stack trace when DEBUG is off)
+
+    code = response.status_code
+    data = response.data
+    fields = None
+    if code == status.HTTP_400_BAD_REQUEST and isinstance(data, dict):
+        fields = {k: v for k, v in data.items()}
+    elif code == status.HTTP_400_BAD_REQUEST and isinstance(data, list):
+        fields = {"non_field_errors": data}
+
+    response.data = {
+        "error": {
+            "status": code,
+            "code": getattr(exc, "default_code", "error"),
+            "message": DEFAULT_MESSAGES.get(code, "Something went wrong."),
+            **({"fields": fields} if fields else {}),
+        }
+    }
+    return response

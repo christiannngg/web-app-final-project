@@ -1,0 +1,12 @@
+.fallback {
+  max-width: 36rem;
+  margin: var(--space-8) auto;
+  padding: 0 var(--space-4);
+  text-align: center;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: center;
+}
