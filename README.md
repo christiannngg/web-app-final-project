@@ -38,7 +38,7 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
     | ---------------------- | ----------------------------------------------------------------------------------- |
     | `DJANGO_SECRET_KEY`    | long random string (`python -c "import secrets; print(secrets.token_urlsafe(60))"`) |
     | `DJANGO_DEBUG`         | `false`                                                                             |
-    | `DJANGO_ALLOWED_HOSTS` | your Railway domain, e.g. `your-api.up.railway.app`                                 |
+    | `DJANGO_ALLOWED_HOSTS` | your Railway domain, e.g. `web-app-final-project-production.up.railway.app`         |
     | `DATABASE_URL`         | `${{Postgres.DATABASE_URL}}` (reference the plugin)                                 |
     | `CORS_ALLOWED_ORIGINS` | your exact Vercel URL, e.g. `https://flashcards.vercel.app` (no trailing slash)     |
     | `CSRF_TRUSTED_ORIGINS` | same as above                                                                       |
