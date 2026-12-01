@@ -1,6 +1,7 @@
 """Django settings. Everything environment-specific comes from env vars (see .env.example)."""
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 import dj_database_url
@@ -25,11 +26,15 @@ DEBUG = env_bool("DJANGO_DEBUG", False)
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
     if DEBUG:
-        SECRET_KEY = "insecure-dev-only-key-change-me"
+        SECRET_KEY = "insecure-dev-only-key-change-me-never-use-in-prod"
     else:
         raise RuntimeError("DJANGO_SECRET_KEY must be set when DJANGO_DEBUG is false.")
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+
+# Django's own /admin/ login isn't covered by the API rate limits, so it is off in production
+# unless explicitly enabled.
+ADMIN_ENABLED = env_bool("DJANGO_ADMIN_ENABLED", DEBUG)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -40,13 +45,16 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "corsheaders",
     "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
     "apps.core",
+    "apps.accounts",
 ]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "corsheaders.middleware.CorsMiddleware",
+    "apps.core.middleware.NoStoreApiMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -74,17 +82,45 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-DATABASES = {
-    "default": dj_database_url.config(
-        env="DATABASE_URL",
-        default="postgres://flashcards:flashcards@localhost:5432/flashcards",
-        conn_max_age=60,
-    )
+_DEV_DB_URL = "postgres://flashcards:flashcards@localhost:5432/flashcards"
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+if not DATABASE_URL:
+    if DEBUG:
+        DATABASE_URL = _DEV_DB_URL
+    else:
+        # An empty value usually means a Railway reference like ${{Postgres.DATABASE_URL}}
+        # points at a service name that doesn't exist. Fail loudly instead of a vague DB error.
+        raise RuntimeError(
+            "DATABASE_URL is empty. Add a Postgres service and set "
+            "DATABASE_URL=${{<postgres service name>.DATABASE_URL}}."
+        )
+
+DATABASES = {"default": dj_database_url.parse(DATABASE_URL, conn_max_age=60)}
+
+# Rate-limit counters. A database cache is shared by every gunicorn worker (the default
+# in-memory cache is per process). The table is created by `migrate`.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+        "OPTIONS": {"MAX_ENTRIES": 10000},
+    }
 }
+
+AUTH_USER_MODEL = "accounts.User"
+
+# Argon2 first (used for every new hash); the rest only let older hashes be verified and upgraded.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
+    },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
@@ -126,6 +162,29 @@ SECURE_REFERRER_POLICY = "same-origin"
 # --- DRF: secure by default; endpoints opt in to public access explicitly ----------------------
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_THROTTLE_RATES": {
+        "login": "5/min",  # per address + email
+        "login_ip": "20/min",  # per address, across emails
+        "register": "10/hour",
+        "session": "60/min",  # refresh and logout
+    },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
+
+# --- Auth tokens ------------------------------------------------------------------------------
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "CHECK_REVOKE_TOKEN": True,  # changing the password invalidates existing tokens
+}
+REFRESH_COOKIE_NAME = "flashcards_refresh"
+REFRESH_COOKIE_PATH = "/api/auth/"  # only sent to the auth endpoints
+REFRESH_COOKIE_SECURE = not DEBUG
+
+# --- Client IP for rate limiting (see apps/core/client_ip.py) ---------------------------------
+TRUST_X_REAL_IP = not DEBUG  # Railway's edge overwrites this header
+PROXY_SHARED_SECRET = os.environ.get("PROXY_SHARED_SECRET", "").strip()

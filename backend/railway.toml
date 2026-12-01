@@ -2,8 +2,10 @@
 builder = "RAILPACK"
 
 [deploy]
-preDeployCommand = "python manage.py migrate --noinput && python manage.py collectstatic --noinput"
-startCommand = "gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --access-logfile -"
+# These settings can also be entered in the Railway dashboard (see README, "Deploy").
+preDeployCommand = "python manage.py migrate --noinput"
+# collectstatic runs here: files written during pre-deploy don't reach the running container.
+startCommand = "/bin/sh -c 'python manage.py collectstatic --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --access-logfile -'"
 healthcheckPath = "/api/health/"
 healthcheckTimeout = 60
 restartPolicyType = "ON_FAILURE"
