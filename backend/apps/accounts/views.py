@@ -12,7 +12,14 @@ from .exceptions import SessionExpired
 from .permissions import TrustedBrowserRequest
 from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
 from .throttles import LoginAccountThrottle, LoginIPThrottle, RegisterThrottle, SessionThrottle
-from .tokens import SessionToken, TokenAlreadyUsed, user_for_token
+from .tokens import (
+    SESSION_CLAIM,
+    SessionToken,
+    TokenAlreadyUsed,
+    end_session_if_replayed,
+    revoke_session,
+    user_for_token,
+)
 
 
 class CookieAuthView(APIView):
@@ -27,9 +34,9 @@ class CookieAuthView(APIView):
         return 'Bearer realm="api"'
 
 
-def session_response(user, status_code=status.HTTP_200_OK) -> Response:
-    """Starts a session: access token in the body, refresh token in the cookie."""
-    refresh = SessionToken.for_user(user)
+def session_response(user, status_code=status.HTTP_200_OK, session_id=None) -> Response:
+    """Starts or continues a session: access token in the body, refresh token in the cookie."""
+    refresh = SessionToken.for_session(user, session_id)
     response = Response(
         {"access": str(refresh.access_token), "user": UserSerializer(user).data},
         status=status_code,
@@ -73,8 +80,10 @@ class RefreshView(CookieAuthView):
         try:
             token = SessionToken(raw)
         except TokenAlreadyUsed as exc:
-            # Possibly two tabs refreshing at once. Leave the cookie alone: the browser may
-            # already hold the newer one from the request that won.
+            if end_session_if_replayed(exc.claims):
+                raise self.dead_session() from exc
+            # Only just used, so possibly two tabs refreshing at once. Leave the cookie alone:
+            # the browser may already hold the newer one from the request that won.
             raise SessionExpired() from exc
         except TokenError as exc:
             raise self.dead_session() from exc
@@ -87,7 +96,7 @@ class RefreshView(CookieAuthView):
             _, newly_blacklisted = token.blacklist()
             if not newly_blacklisted:  # lost a race for this single-use token
                 raise SessionExpired()
-            return session_response(user)
+            return session_response(user, session_id=token.get(SESSION_CLAIM))
 
     def dead_session(self) -> SessionExpired:
         """The cookie can never work again, so tell the browser to drop it."""
@@ -102,7 +111,7 @@ class RefreshView(CookieAuthView):
 
 
 class LogoutView(CookieAuthView):
-    """Always succeeds: revokes the refresh token if there is a valid one and drops the cookie."""
+    """Always succeeds: ends the cookie's session, if there is one, and drops the cookie."""
 
     throttle_classes = [SessionThrottle]
 
@@ -111,8 +120,10 @@ class LogoutView(CookieAuthView):
         if raw:
             try:
                 SessionToken(raw).blacklist()
+            except TokenAlreadyUsed as exc:
+                revoke_session(exc.claims)  # a newer token from this login may still be usable
             except TokenError:
-                pass  # already expired, revoked or garbage: nothing left to revoke
+                pass  # expired or garbage: nothing left to revoke
         response = Response(status=status.HTTP_204_NO_CONTENT)
         clear_refresh_cookie(response)
         return response

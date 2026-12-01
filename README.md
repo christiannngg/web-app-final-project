@@ -1,7 +1,7 @@
 # AI Flashcards with Spaced Repetition
 
 Django + DRF API, PostgreSQL, React + TypeScript (Vite), Zustand. Monorepo: `/backend` and `/frontend`.
-Status: **Sprint 1 in progress** (register, log in and log out done). See `CONTRIBUTING.md` for the commit convention.
+Status: **Sprint 1 in progress** (accounts and sessions done; roles and settings next). See `CONTRIBUTING.md` for the commit convention.
 
 ## Local setup
 
@@ -41,7 +41,9 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
   all-numeric and similarity checks.
 - Access tokens last 15 minutes. The refresh token (7 days) is single-use, rotated on every
   refresh, and stored only in an `HttpOnly`, `SameSite=Strict` cookie.
-- Logout revokes the refresh token; an access token already issued stays valid until it expires.
+- Presenting an already-used refresh token more than 30 seconds later ends that login, so a stolen
+  copy can't keep a session alive. Other devices stay logged in.
+- Logout ends the session; an access token already issued stays valid until it expires.
   Changing the password invalidates both immediately.
 - Rate limits: login 5/min per address and email and 20/min per address, registration
   10/hour per address.
@@ -54,6 +56,8 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
   first-party.
 - The access token is held in memory only. A page load restores the session from the cookie, and an
   expired access token is refreshed once before the request is retried.
+- When the session can no longer be refreshed, the user is sent to `/login` with a message and
+  returned to the same page after logging in.
 - Logging in or out in one tab updates the other open tabs.
 
 ## Checks (same as CI)

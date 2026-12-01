@@ -32,7 +32,7 @@ const channel =
   typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("flashcards-auth");
 const tellOtherTabs = (message: TabMessage) => channel?.postMessage(message);
 
-export const useAuthStore = create<AuthState>((set) => {
+export const useAuthStore = create<AuthState>((set, get) => {
   const start = async (call: () => Promise<Session>) => {
     await withSessionLock(async () => applySession(await call()));
     tellOtherTabs("signed-in");
@@ -47,7 +47,12 @@ export const useAuthStore = create<AuthState>((set) => {
     restore: async () => {
       set({ status: "loading" });
       try {
-        if (!(await refreshSession())) endSession();
+        const result = await refreshSession();
+        if (result === "active") return;
+        // Say why someone who was logged in last time is now being asked to log in again.
+        // The status check stops simultaneous callers from repeating the message.
+        if (result === "expired" && get().status === "loading") toast.info(EXPIRED_MESSAGE);
+        endSession();
       } catch {
         set({ status: "unavailable", user: null, accessToken: null });
       }
@@ -80,21 +85,28 @@ function endSession({ signedOut = false } = {}) {
   useAuthStore.setState({ status: "anonymous", user: null, accessToken: null, signedOut });
 }
 
-let refreshing: Promise<boolean> | null = null;
+/**
+ * active   there is a new access token
+ * none     nobody is signed in (no cookie)
+ * expired  there was a session, but the API no longer accepts it
+ */
+export type RefreshResult = "active" | "none" | "expired";
+
+let refreshing: Promise<RefreshResult> | null = null;
 
 /**
- * Swaps the refresh cookie for a new access token. Resolves false if there is no usable session,
- * and rejects if we couldn't find out. Callers that arrive together share one request.
+ * Swaps the refresh cookie for a new access token. Rejects if we couldn't find out whether the
+ * session is still good. Callers that arrive together share one request.
  */
-export function refreshSession(): Promise<boolean> {
-  refreshing ??= withSessionLock(async () => {
+export function refreshSession(): Promise<RefreshResult> {
+  refreshing ??= withSessionLock(async (): Promise<RefreshResult> => {
     try {
       const session = await authApi.refresh();
-      if (!session) return false;
+      if (!session) return "none";
       applySession(session);
-      return true;
+      return "active";
     } catch (err) {
-      if (isApiError(err) && err.status === 401) return false;
+      if (isApiError(err) && err.status === 401) return "expired";
       throw err;
     }
   }).finally(() => {
@@ -109,7 +121,9 @@ async function handleUnauthorized(used: Credentials): Promise<boolean> {
   if (status !== "authenticated" || user?.id !== used.userId) return false;
   if (accessToken !== used.token) return true; // another request already refreshed
 
-  if (await refreshSession()) return useAuthStore.getState().user?.id === used.userId;
+  if ((await refreshSession()) === "active") {
+    return useAuthStore.getState().user?.id === used.userId;
+  }
 
   // Several requests can fail together; only the first one ends the session and says so.
   if (useAuthStore.getState().status === "authenticated") {
@@ -135,8 +149,8 @@ channel?.addEventListener("message", (event: MessageEvent<TabMessage>) => {
     toast.info("You logged out in another tab.");
   } else if (event.data === "signed-in") {
     refreshSession()
-      .then((ok) => {
-        if (!ok) endSession();
+      .then((result) => {
+        if (result !== "active") endSession();
       })
       .catch(() => undefined); // the next request will sort it out
   }

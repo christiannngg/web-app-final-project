@@ -2,11 +2,13 @@ from datetime import timedelta
 
 import jwt
 import pytest
+from django.db.models import F
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import AccessToken
 
-from apps.accounts.tokens import SessionToken
-from conftest import PASSWORD
+from apps.accounts.tokens import REUSE_GRACE, SessionToken
+from conftest import BROWSER_HEADERS, PASSWORD
 
 pytestmark = pytest.mark.django_db
 
@@ -37,6 +39,36 @@ def tampered(token: str) -> str:
     claims["user_id"] = "999999"
     payload = jwt.encode(claims, "x" * 40, algorithm="HS256").split(".")[1]
     return f"{header}.{payload}.{signature}"
+
+
+def claims(token: str) -> dict:
+    return jwt.decode(token, options={"verify_signature": False})
+
+
+def with_longer_life(token: str) -> str:
+    """Pushes the expiry a year out, keeping the original signature."""
+    header, _, signature = token.split(".")
+    edited = claims(token) | {"exp": claims(token)["exp"] + 31_536_000}
+    payload = jwt.encode(edited, "x" * 40, algorithm="HS256").split(".")[1]
+    return f"{header}.{payload}.{signature}"
+
+
+def signed_by_someone_else(token: str) -> str:
+    return jwt.encode(claims(token), "not-the-server-key-" * 3, algorithm="HS256")
+
+
+def let_the_grace_period_pass():
+    BlacklistedToken.objects.update(blacklisted_at=F("blacklisted_at") - REUSE_GRACE)
+
+
+def log_in(user):
+    """Another device: its own browser and session."""
+    device = APIClient(headers=BROWSER_HEADERS)
+    res = device.post(
+        "/api/auth/login/", {"email": user.email, "password": PASSWORD}, format="json"
+    )
+    assert res.status_code == 200
+    return device, res.cookies[COOKIE].value
 
 
 def expired(token):
@@ -75,12 +107,34 @@ def test_me_rejects_expired_tampered_and_wrong_type_tokens(session, user):
     bad = [
         expired(AccessToken.for_user(user)),
         tampered(login.data["access"]),
+        with_longer_life(login.data["access"]),
+        signed_by_someone_else(login.data["access"]),
+        login.data["access"].rsplit(".", 1)[0] + ".",  # signature removed
         unsigned,
         login.cookies[COOKIE].value,  # a refresh token is not an access token
         "not-a-token",
     ]
     for token in bad:
         assert bearer(token).get(ME).status_code == 401, token
+
+
+def test_tokens_are_short_lived(session):
+    _, login = session
+    access = claims(login.data["access"])
+    refresh = claims(login.cookies[COOKIE].value)
+
+    assert access["exp"] - access["iat"] == 15 * 60
+    assert refresh["exp"] - refresh["iat"] == 7 * 24 * 60 * 60
+    assert login.cookies[COOKIE]["max-age"] == 7 * 24 * 60 * 60
+
+
+def test_an_expired_access_token_is_replaced_by_refreshing(session, user):
+    browser, _ = session
+    assert bearer(expired(AccessToken.for_user(user))).get(ME).status_code == 401
+
+    renewed = browser.post(REFRESH).data["access"]
+
+    assert bearer(renewed).get(ME).status_code == 200
 
 
 def test_password_change_revokes_access_and_refresh_tokens(session, user):
@@ -128,6 +182,74 @@ def test_refresh_without_a_cookie_is_a_quiet_204(browser):
     res = browser.post(REFRESH)
     assert res.status_code == 204
     assert not res.content
+
+
+# --- replayed refresh tokens ------------------------------------------------------------------
+
+
+def test_rotation_keeps_the_session_id_and_each_login_gets_its_own(session, user):
+    browser, login = session
+    first = claims(login.cookies[COOKIE].value)["sid"]
+
+    rotated = claims(browser.post(REFRESH).cookies[COOKIE].value)["sid"]
+    _, other_device = log_in(user)
+
+    assert rotated == first
+    assert claims(other_device)["sid"] != first
+
+
+def test_replaying_an_old_token_ends_that_session_only(session, user):
+    browser, login = session
+    stolen = login.cookies[COOKIE].value
+    other_device, _ = log_in(user)
+    # Someone else uses the stolen token first and carries the session on.
+    thief = APIClient(headers=BROWSER_HEADERS)
+    thief.cookies[COOKIE] = stolen
+    assert thief.post(REFRESH).status_code == 200
+    assert thief.post(REFRESH).status_code == 200
+    let_the_grace_period_pass()
+
+    res = browser.post(REFRESH)  # the owner now presents the same old token
+
+    assert res.status_code == 401
+    assert res.cookies[COOKIE]["max-age"] == 0
+    assert thief.post(REFRESH).status_code == 401
+    assert other_device.post(REFRESH).status_code == 200
+
+
+@pytest.mark.parametrize("forge", [tampered, signed_by_someone_else, with_longer_life])
+def test_a_forged_copy_of_an_old_token_cannot_end_a_session(session, forge):
+    browser, login = session
+    old = login.cookies[COOKIE].value
+    current = browser.post(REFRESH).cookies[COOKIE].value
+    let_the_grace_period_pass()
+
+    browser.cookies[COOKIE] = forge(old)
+    assert browser.post(REFRESH).status_code == 401
+
+    browser.cookies[COOKIE] = current
+    assert browser.post(REFRESH).status_code == 200
+
+
+def test_logging_out_with_a_stale_token_still_ends_the_session(session):
+    browser, login = session
+    old = login.cookies[COOKIE].value
+    current = browser.post(REFRESH).cookies[COOKIE].value
+
+    browser.cookies[COOKIE] = old
+    assert browser.post(LOGOUT).status_code == 204
+
+    browser.cookies[COOKIE] = current
+    assert browser.post(REFRESH).status_code == 401
+
+
+def test_a_token_issued_before_session_ids_still_refreshes(browser, user):
+    browser.cookies[COOKIE] = str(SessionToken.for_user(user))
+
+    res = browser.post(REFRESH)
+
+    assert res.status_code == 200
+    assert claims(res.cookies[COOKIE].value)["sid"]
 
 
 @pytest.mark.parametrize("kind", ["expired", "tampered", "garbage", "access"])

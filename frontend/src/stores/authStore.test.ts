@@ -32,14 +32,18 @@ describe("restoring a session on page load", () => {
     expect(state()).toMatchObject({ status: "authenticated", user: ALICE, accessToken: "a1" });
   });
 
-  it.each([
-    ["there is no cookie", () => reply(204)],
-    ["the cookie is dead", expired],
-  ])("is anonymous, silently, when %s", async (_, handler) => {
-    fakeApi({ [REFRESH]: handler });
+  it("is anonymous, silently, when there is no cookie", async () => {
+    fakeApi({ [REFRESH]: () => reply(204) });
     await state().restore();
     expect(state().status).toBe("anonymous");
     expect(toastMessages()).toEqual([]);
+  });
+
+  it("says the session expired, once, when the cookie is no longer accepted", async () => {
+    fakeApi({ [REFRESH]: expired });
+    await Promise.all([state().restore(), state().restore()]);
+    expect(state()).toMatchObject({ status: "anonymous", signedOut: false });
+    expect(toastMessages()).toEqual([EXPIRED_MESSAGE]);
   });
 
   it.each([
