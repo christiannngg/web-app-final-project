@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,6 +77,14 @@ describe("protected routes", () => {
       "POST /auth/refresh/": () => failure(401, "session_expired"),
     });
     renderAt("/account");
+    expect(await heading(/log in/i)).toBeInTheDocument();
+    expect(screen.getByText(EXPIRED_MESSAGE)).toBeInTheDocument();
+  });
+
+  it("explains why when the saved session is rejected on page load", async () => {
+    fakeApi({ "POST /auth/refresh/": () => failure(401, "session_expired") });
+    renderAt("/account");
+    await act(() => useAuthStore.getState().restore());
     expect(await heading(/log in/i)).toBeInTheDocument();
     expect(screen.getByText(EXPIRED_MESSAGE)).toBeInTheDocument();
   });
