@@ -1,7 +1,7 @@
 # AI Flashcards with Spaced Repetition
 
 Django + DRF API, PostgreSQL, React + TypeScript (Vite), Zustand. Monorepo: `/backend` and `/frontend`.
-Status: **Sprint 1 in progress** (accounts and sessions done; roles and settings next). See `CONTRIBUTING.md` for the commit convention.
+Status: **Sprint 1 in progress** (accounts, sessions and roles done; profile settings next). See `CONTRIBUTING.md` for the commit convention.
 
 ## Local setup
 
@@ -29,13 +29,14 @@ Coming from Sprint 0? The user model changed, so reset the local database once
 Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` listed in
 `CSRF_TRUSTED_ORIGINS` (browsers add `Origin` themselves).
 
-| Endpoint                   | Body                | Success                                             |
-| -------------------------- | ------------------- | --------------------------------------------------- |
-| `POST /api/auth/register/` | `email`, `password` | 201: `access`, `user`; sets the refresh cookie      |
-| `POST /api/auth/login/`    | `email`, `password` | 200: `access`, `user`; sets the refresh cookie      |
-| `POST /api/auth/refresh/`  | none (cookie)       | 200: new `access` and cookie; 204 if not logged in  |
-| `POST /api/auth/logout/`   | none (cookie)       | 204: token revoked, cookie cleared                  |
-| `GET /api/me/`             | none (Bearer token) | 200: `id`, `email`, `is_staff`                      |
+| Endpoint                       | Body                | Success                                            |
+| ------------------------------ | ------------------- | -------------------------------------------------- |
+| `POST /api/auth/register/`     | `email`, `password` | 201: `access`, `user`; sets the refresh cookie     |
+| `POST /api/auth/login/`        | `email`, `password` | 200: `access`, `user`; sets the refresh cookie     |
+| `POST /api/auth/refresh/`      | none (cookie)       | 200: new `access` and cookie; 204 if not logged in |
+| `POST /api/auth/logout/`       | none (cookie)       | 204: token revoked, cookie cleared                 |
+| `GET /api/me/`                 | none (Bearer token) | 200: `id`, `email`, `is_staff`                     |
+| `GET /api/moderation/summary/` | none (admin token)  | 200: `users`, `admins`; 403 for learners           |
 
 - Passwords are hashed with Argon2; minimum 10 characters plus Django's common-password,
   all-numeric and similarity checks.
@@ -48,9 +49,19 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
 - Rate limits: login 5/min per address and email and 20/min per address, registration
   10/hour per address.
 
+## Roles and permissions
+
+- Endpoints require a login unless they opt out; a test fails if a new route is public by accident.
+- **Admins** have `is_staff` set. They see the `/moderation` page. No API can grant the role.
+  - Locally: `uv run python manage.py set_admin you@example.com` (add `--remove` to undo).
+  - On Railway: open Postgres, **Data** tab, `accounts_user` table, and set `is_staff` on your row.
+  - The API applies a change at once; the navigation updates after the page is reloaded.
+- `apps/core/permissions.py` has `IsAdmin` and `IsOwner`. Views that use `IsOwner` should also
+  filter their queryset to the signed-in user, so other people's objects return 404.
+
 ## Sessions in the frontend
 
-- Pages: `/register`, `/login` and `/account` (signed-in users only).
+- Pages: `/register`, `/login`, `/account` (signed-in users) and `/moderation` (admins).
 - The browser only ever calls `/api` on its own domain: Vite proxies it to Django in development,
   and `frontend/middleware.ts` forwards it to Railway on Vercel. This keeps the refresh cookie
   first-party.

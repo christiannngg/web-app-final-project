@@ -7,8 +7,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 
+from apps.core.permissions import IsAdmin
+
 from .cookies import clear_refresh_cookie, set_refresh_cookie
 from .exceptions import SessionExpired
+from .models import User
 from .permissions import TrustedBrowserRequest
 from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
 from .throttles import LoginAccountThrottle, LoginIPThrottle, RegisterThrottle, SessionThrottle
@@ -136,3 +139,13 @@ class MeView(RetrieveAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class ModerationSummaryView(APIView):
+    """Admins only. The moderation queue (Sprint 6) will grow from here."""
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        active = User.objects.filter(is_active=True)
+        return Response({"users": active.count(), "admins": active.filter(is_staff=True).count()})

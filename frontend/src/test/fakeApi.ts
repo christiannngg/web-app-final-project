@@ -6,6 +6,7 @@ import { useToastStore } from "../stores/toastStore";
 
 export const ALICE: User = { id: 1, email: "alice@example.com", is_staff: false };
 export const BOB: User = { id: 2, email: "bob@example.com", is_staff: false };
+export const ADMIN: User = { id: 3, email: "admin@example.com", is_staff: true };
 
 export const session = (access: string, user: User = ALICE): Session => ({ access, user });
 
