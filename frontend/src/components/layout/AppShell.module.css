@@ -40,6 +40,9 @@
   padding: 0 var(--space-4);
 }
 .brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
   color: var(--color-text);
   font-size: var(--font-size-lg);
   font-weight: var(--font-weight-bold);
@@ -93,6 +96,19 @@
 }
 .navLink:hover {
   background: var(--color-surface);
+}
+.navButton {
+  gap: var(--space-2);
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+.navButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 /* Active page is shown with an underline-style bar, not colour alone */
 .active {

@@ -82,11 +82,12 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-_DEV_DB_URL = "postgres://flashcards:flashcards@localhost:5432/flashcards"
-DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
-if not DATABASE_URL:
+# These two names are lowercase on purpose: Django treats every UPPERCASE name here as a setting
+# and prints settings on debug error pages, without hiding the password inside a database URL.
+_database_url = os.environ.get("DATABASE_URL", "").strip()
+if not _database_url:
     if DEBUG:
-        DATABASE_URL = _DEV_DB_URL
+        _database_url = "postgres://flashcards:flashcards@localhost:5432/flashcards"
     else:
         # An empty value usually means a Railway reference like ${{Postgres.DATABASE_URL}}
         # points at a service name that doesn't exist. Fail loudly instead of a vague DB error.
@@ -95,7 +96,7 @@ if not DATABASE_URL:
             "DATABASE_URL=${{<postgres service name>.DATABASE_URL}}."
         )
 
-DATABASES = {"default": dj_database_url.parse(DATABASE_URL, conn_max_age=60)}
+DATABASES = {"default": dj_database_url.parse(_database_url, conn_max_age=60)}
 
 # Rate-limit counters. A database cache is shared by every gunicorn worker (the default
 # in-memory cache is per process). The table is created by `migrate`.

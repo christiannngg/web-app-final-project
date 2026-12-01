@@ -8,6 +8,12 @@ const FRIENDLY: Record<number, string> = {
   500: "Something went wrong on our side. Please try again in a moment.",
 };
 
+/** More specific than the status alone (codes come from the API's error body). */
+const BY_CODE: Record<string, string> = {
+  invalid_credentials: "That email or password isn't right. Please try again.",
+  session_expired: "Your session has expired. Please log in again.",
+};
+
 export const NETWORK_MESSAGE =
   "We couldn't reach the server. Check your internet connection and try again.";
 
@@ -27,7 +33,7 @@ export class ApiError extends Error {
   readonly fields?: FieldErrors;
 
   constructor(status: number, code = "error", fields?: FieldErrors, message?: string) {
-    super(message ?? (status === 0 ? NETWORK_MESSAGE : friendlyMessage(status)));
+    super(message ?? BY_CODE[code] ?? (status === 0 ? NETWORK_MESSAGE : friendlyMessage(status)));
     this.name = "ApiError";
     this.status = status;
     this.code = code;

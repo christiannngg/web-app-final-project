@@ -1,0 +1,12 @@
+.details {
+  margin: 0;
+}
+.details dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+.details dd {
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere; /* long email addresses must not overflow on phones */
+}

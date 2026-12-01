@@ -1,7 +1,7 @@
 # AI Flashcards with Spaced Repetition
 
 Django + DRF API, PostgreSQL, React + TypeScript (Vite), Zustand. Monorepo: `/backend` and `/frontend`.
-Status: **Sprint 1 in progress** (accounts API done; login pages next). See `CONTRIBUTING.md` for the commit convention.
+Status: **Sprint 1 in progress** (register, log in and log out done). See `CONTRIBUTING.md` for the commit convention.
 
 ## Local setup
 
@@ -46,6 +46,16 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
 - Rate limits: login 5/min per address and email and 20/min per address, registration
   10/hour per address.
 
+## Sessions in the frontend
+
+- Pages: `/register`, `/login` and `/account` (signed-in users only).
+- The browser only ever calls `/api` on its own domain: Vite proxies it to Django in development,
+  and `frontend/middleware.ts` forwards it to Railway on Vercel. This keeps the refresh cookie
+  first-party.
+- The access token is held in memory only. A page load restores the session from the cookie, and an
+  expired access token is refreshed once before the request is retried.
+- Logging in or out in one tab updates the other open tabs.
+
 ## Checks (same as CI)
 
 ```bash
@@ -62,9 +72,11 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 
     | Setting            | Value                                                                                                                                                    |
     | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-    | Pre-deploy command | `python manage.py migrate --noinput`                                                                                                                     |
+    | Pre-deploy command | `python manage.py migrate --noinput` (click **Add pre-deploy step** under Start Command to show the field)                                               |
     | Start command      | `/bin/sh -c 'python manage.py collectstatic --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --access-logfile -'` |
     | Healthcheck path   | `/api/health/`                                                                                                                                           |
+
+   Railway stages dashboard changes: deploy them from the banner that appears.
 
    Add the **PostgreSQL** plugin, then set these variables on the API service:
 
@@ -72,7 +84,8 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
     | ---------------------- | ----------------------------------------------------------------------------------- |
     | `DJANGO_SECRET_KEY`    | long random string (`python -c "import secrets; print(secrets.token_urlsafe(60))"`) |
     | `DJANGO_DEBUG`         | `false`                                                                             |
-    | `DJANGO_ALLOWED_HOSTS` | your Railway domain, e.g. `web-app-final-project-production.up.railway.app`         |
+    | `DJANGO_ALLOWED_HOSTS` | your Railway domain and `healthcheck.railway.app` (comma separated)                 |
+    | `PROXY_SHARED_SECRET`  | long random string (`openssl rand -hex 32`); use the same value on Vercel           |
     | `DATABASE_URL`         | `${{Postgres.DATABASE_URL}}` (reference the plugin)                                 |
     | `CORS_ALLOWED_ORIGINS` | your exact Vercel URL, e.g. `https://flashcards.vercel.app` (no trailing slash)     |
     | `CSRF_TRUSTED_ORIGINS` | same as above (logins are refused from any other origin)                            |
@@ -81,15 +94,14 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 
     Generate a public domain under Settings → Networking.
 
-2. **Vercel**: import the repo, set **Root Directory** to `frontend` (Vite preset), and add
-   `VITE_API_URL=https://your-api.up.railway.app/api`. `vercel.json` adds the SPA rewrite and security headers.
-   If you use a custom API domain, update `connect-src` in `frontend/vercel.json`.
-3. Redeploy the API after you know the Vercel URL (CORS), then check
-   `https://your-api.up.railway.app/api/health/` returns `{"status":"ok","database":"ok"}`.
-
-**One-time reset for Sprint 1** (deletes all data): right before the first Sprint 1 deploy,
-empty the Railway database by running `DROP SCHEMA public CASCADE; CREATE SCHEMA public;`
-against it, then deploy.
+2. **Vercel**: import the repo and set **Root Directory** to `frontend` (Vite preset). Add the
+   environment variable `PROXY_SHARED_SECRET` with the same value as on Railway, so rate limits
+   see each visitor's own IP address. No `VITE_` variables are needed. If your Railway domain is
+   different, change `API_ORIGIN` in `frontend/middleware.ts`. `vercel.json` adds the SPA rewrite
+   and security headers. A variable change applies from the next deployment.
+3. Check `https://your-app.vercel.app/api/health/` returns `{"status":"ok","database":"ok"}`,
+   then register and log in. Logins work only on origins listed in `CSRF_TRUSTED_ORIGINS`, so
+   Vercel preview URLs are refused.
 
 ## Sprint 0 "done when"
 
