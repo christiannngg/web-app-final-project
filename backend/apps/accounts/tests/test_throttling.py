@@ -40,7 +40,7 @@ def test_one_address_cannot_spray_many_accounts(browser):
     assert statuses == [401] * 20 + [429]
 
 
-@pytest.mark.parametrize("header", ["X-Forwarded-For", "X-Vercel-Forwarded-For", "X-Real-IP"])
+@pytest.mark.parametrize("header", ["X-Forwarded-For", "X-Client-IP", "X-Real-IP"])
 def test_spoofed_ip_headers_do_not_bypass_the_limit(browser, user, header):
     for i in range(5):
         attempt(browser, headers={header: f"10.0.0.{i}"})
@@ -61,7 +61,7 @@ def test_registration_is_limited(browser):
 
 HEADERS = {
     "X-Real-IP": "2.2.2.2",
-    "X-Vercel-Forwarded-For": "1.1.1.1",
+    "X-Client-IP": "1.1.1.1",
     "X-Forwarded-For": "9.9.9.9",
 }
 
