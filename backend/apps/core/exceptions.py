@@ -15,6 +15,12 @@ DEFAULT_MESSAGES = {
     429: "Too many requests. Please wait a moment and try again.",
 }
 
+# More specific than the status alone.
+CODE_MESSAGES = {
+    "invalid_credentials": "Email or password is incorrect.",
+    "session_expired": "Your session has expired. Please log in again.",
+}
+
 
 def api_exception_handler(exc, context):
     response = exception_handler(exc, context)
@@ -29,11 +35,14 @@ def api_exception_handler(exc, context):
     elif code == status.HTTP_400_BAD_REQUEST and isinstance(data, list):
         fields = {"non_field_errors": data}
 
+    error_code = getattr(exc, "default_code", "error")
+    message = CODE_MESSAGES.get(error_code) or DEFAULT_MESSAGES.get(code, "Something went wrong.")
+
     response.data = {
         "error": {
             "status": code,
-            "code": getattr(exc, "default_code", "error"),
-            "message": DEFAULT_MESSAGES.get(code, "Something went wrong."),
+            "code": error_code,
+            "message": message,
             **({"fields": fields} if fields else {}),
         }
     }
