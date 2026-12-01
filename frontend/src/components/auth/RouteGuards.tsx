@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import { Navigate, Outlet, useLocation, type Location } from "react-router-dom";
 
+import { Forbidden } from "../../pages/Forbidden";
 import { useAuthStore } from "../../stores/authStore";
 import { Button } from "../ui/Button";
 import { Spinner } from "../ui/Spinner";
@@ -41,6 +42,15 @@ export function RequireAuth() {
       <Outlet />
     </Fragment>
   );
+}
+
+/**
+ * Pages for admins. Nest it inside RequireAuth. Like that guard it only decides what to show: the
+ * API checks the role on every request.
+ */
+export function RequireAdmin() {
+  const isAdmin = useAuthStore((s) => s.user?.is_staff === true);
+  return isAdmin ? <Outlet /> : <Forbidden />;
 }
 
 /** Login and sign-up: signed-in users are sent on to where they were heading. */

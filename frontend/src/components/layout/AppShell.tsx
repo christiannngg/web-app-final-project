@@ -17,6 +17,7 @@ const GUEST_ITEMS = [
   { to: "/register", label: "Sign up", end: false },
 ];
 const USER_ITEMS = [{ to: "/account", label: "Account", end: false }];
+const ADMIN_ITEMS = [{ to: "/moderation", label: "Moderation", end: false }];
 
 export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -24,11 +25,13 @@ export function AppShell() {
   const mainRef = useRef<HTMLElement>(null);
   const firstRender = useRef(true);
   const status = useAuthStore((s) => s.status);
+  const isAdmin = useAuthStore((s) => s.user?.is_staff === true);
   const logout = useAuthStore((s) => s.logout);
   const navigate = useNavigate();
   const [loggingOut, setLoggingOut] = useState(false);
   const items = [
     ...NAV_ITEMS,
+    ...(status === "authenticated" && isAdmin ? ADMIN_ITEMS : []),
     ...(status === "authenticated" ? USER_ITEMS : []),
     ...(status === "anonymous" || status === "unavailable" ? GUEST_ITEMS : []),
   ];
