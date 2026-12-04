@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuthForm } from "../components/auth/useAuthForm";
 import { Button } from "../components/ui/Button";
 import { TextField } from "../components/ui/TextField";
+import { deviceTimezone } from "../lib/timezone";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import {
   collectErrors,
@@ -32,7 +33,11 @@ export function Register() {
             : "The passwords don't match.",
       }),
     submit: async ({ email, password }) => {
-      await register({ email: email.trim(), password });
+      await register({
+        email: email.trim(),
+        password,
+        timezone: deviceTimezone(),
+      });
       toast.success("Your account is ready.");
     },
   });

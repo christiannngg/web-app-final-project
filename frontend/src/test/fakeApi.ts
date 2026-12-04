@@ -4,14 +4,44 @@ import type { Session, User } from "../api";
 import { useAuthStore } from "../stores/authStore";
 import { useToastStore } from "../stores/toastStore";
 
-export const ALICE: User = { id: 1, email: "alice@example.com", is_staff: false };
-export const BOB: User = { id: 2, email: "bob@example.com", is_staff: false };
-export const ADMIN: User = { id: 3, email: "admin@example.com", is_staff: true };
+const profile = (email: string) => ({
+  display_name: "",
+  timezone: "UTC",
+  daily_goal: 20,
+  avatar_url: null,
+  avatar_alt: `Profile picture of ${email.split("@")[0]}`,
+});
+
+export const ALICE: User = {
+  id: 1,
+  email: "alice@example.com",
+  is_staff: false,
+  ...profile("alice@example.com"),
+};
+export const BOB: User = {
+  id: 2,
+  email: "bob@example.com",
+  is_staff: false,
+  ...profile("bob@example.com"),
+};
+export const ADMIN: User = {
+  id: 3,
+  email: "admin@example.com",
+  is_staff: true,
+  ...profile("admin@example.com"),
+};
 
 export const session = (access: string, user: User = ALICE): Session => ({ access, user });
 
 export const reply = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });
+
+/** A profile picture as the API sends it (jsdom's own Blob can't go through Response). */
+export const pictureReply = () =>
+  new Response(new Uint8Array([1, 2, 3]), {
+    status: 200,
+    headers: { "Content-Type": "image/webp" },
+  });
 
 export const failure = (status: number, code: string, fields?: Record<string, string[]>) =>
   reply(status, { error: { status, code, fields } });
@@ -30,7 +60,13 @@ export function fakeApi(routes: Record<string, Handler | Handler[]>) {
     calls.push({
       route,
       headers: init.headers as Record<string, string>,
-      body: init.body ? JSON.parse(init.body as string) : undefined,
+      // An upload stays a FormData so tests can look inside it.
+      body:
+        init.body instanceof FormData
+          ? init.body
+          : init.body
+            ? JSON.parse(init.body as string)
+            : undefined,
     });
     const entry = routes[route];
     if (!entry) throw new Error(`Unexpected request: ${route}`);

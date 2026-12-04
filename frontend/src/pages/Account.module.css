@@ -10,3 +10,15 @@
   margin: 0 0 var(--space-4);
   overflow-wrap: anywhere; /* long email addresses must not overflow on phones */
 }
+.section {
+  margin-bottom: var(--space-7);
+}
+.section h3 {
+  margin: var(--space-5) 0 var(--space-3);
+  font-size: var(--font-size-lg);
+}
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

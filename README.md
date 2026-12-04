@@ -1,7 +1,7 @@
 # AI Flashcards with Spaced Repetition
 
 Django + DRF API, PostgreSQL, React + TypeScript (Vite), Zustand. Monorepo: `/backend` and `/frontend`.
-Status: **Sprint 1 in progress** (accounts, sessions and roles done; profile settings next). See `CONTRIBUTING.md` for the commit convention.
+Status: **Sprint 1 complete** (accounts, sessions, roles and profile settings). See `CONTRIBUTING.md` for the commit convention.
 
 ## Local setup
 
@@ -29,14 +29,19 @@ Coming from Sprint 0? The user model changed, so reset the local database once
 Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` listed in
 `CSRF_TRUSTED_ORIGINS` (browsers add `Origin` themselves).
 
-| Endpoint                       | Body                | Success                                            |
-| ------------------------------ | ------------------- | -------------------------------------------------- |
-| `POST /api/auth/register/`     | `email`, `password` | 201: `access`, `user`; sets the refresh cookie     |
-| `POST /api/auth/login/`        | `email`, `password` | 200: `access`, `user`; sets the refresh cookie     |
-| `POST /api/auth/refresh/`      | none (cookie)       | 200: new `access` and cookie; 204 if not logged in |
-| `POST /api/auth/logout/`       | none (cookie)       | 204: token revoked, cookie cleared                 |
-| `GET /api/me/`                 | none (Bearer token) | 200: `id`, `email`, `is_staff`                     |
-| `GET /api/moderation/summary/` | none (admin token)  | 200: `users`, `admins`; 403 for learners           |
+| Endpoint                       | Body                                               | Success                                            |
+| ------------------------------ | -------------------------------------------------- | -------------------------------------------------- |
+| `POST /api/auth/register/`     | `email`, `password`, optional `timezone`           | 201: `access`, `user`; sets the refresh cookie     |
+| `POST /api/auth/login/`        | `email`, `password`                                | 200: `access`, `user`; sets the refresh cookie     |
+| `POST /api/auth/refresh/`      | none (cookie)                                      | 200: new `access` and cookie; 204 if not logged in |
+| `POST /api/auth/logout/`       | none (cookie)                                      | 204: token revoked, cookie cleared                 |
+| `GET /api/me/`                 | none (Bearer token)                                | 200: the user and their settings (see below)       |
+| `PATCH /api/me/`               | any of `display_name`, `timezone`, `daily_goal`    | 200: the updated user                              |
+| `PUT /api/me/avatar/`          | multipart `avatar` (JPEG, PNG or WebP, up to 2 MB) | 200: the updated user                              |
+| `GET /api/me/avatar/`          | none                                               | 200: the picture (256 px WebP); 404 if none        |
+| `DELETE /api/me/avatar/`       | none                                               | 200: the updated user                              |
+| `POST /api/me/password/`       | `current_password`, `new_password`                 | 200: new `access` and cookie (see below)           |
+| `GET /api/moderation/summary/` | none (admin token)                                 | 200: `users`, `admins`; 403 for learners           |
 
 - Passwords are hashed with Argon2; minimum 10 characters plus Django's common-password,
   all-numeric and similarity checks.
@@ -47,7 +52,23 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
 - Logout ends the session; an access token already issued stays valid until it expires.
   Changing the password invalidates both immediately.
 - Rate limits: login 5/min per address and email and 20/min per address, registration
-  10/hour per address.
+  10/hour per address, password change 5/min per account.
+
+## Profile and settings
+
+`user` (from register, login, refresh, `GET /api/me/` and every profile change) has `id`, `email`,
+`is_staff`, `display_name`, `timezone`, `daily_goal`, `avatar_url` and `avatar_alt`.
+
+- Email is the login and can't be changed. Display name is optional (50 characters at most).
+  Timezone is an IANA name; the browser's own is saved at sign-up. Daily goal is a whole number
+  from 1 to 500 (default 20).
+- Pictures are decoded and re-drawn by the server as a 256 px square WebP (this removes metadata
+  such as GPS location), and stored in Postgres. Files over 2 MB, other formats and images over
+  25 megapixels are refused. Only the owner can fetch a picture, with their access token; the
+  `?v=` in `avatar_url` changes with each upload.
+- Changing the password needs the current one (5 attempts a minute per account). It logs out every
+  other device and keeps this one signed in by returning a fresh session.
+- Accounts made before profiles existed get theirs the first time they are read.
 
 ## Roles and permissions
 
@@ -61,7 +82,8 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
 
 ## Sessions in the frontend
 
-- Pages: `/register`, `/login`, `/account` (signed-in users) and `/moderation` (admins).
+- Pages: `/register`, `/login`, `/account` (profile, picture and password; signed-in users) and
+  `/moderation` (admins).
 - The browser only ever calls `/api` on its own domain: Vite proxies it to Django in development,
   and `frontend/middleware.ts` forwards it to Railway on Vercel. This keeps the refresh cookie
   first-party.

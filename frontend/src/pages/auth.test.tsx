@@ -245,7 +245,7 @@ describe("register form", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("creates the account and sends only email and password", async () => {
+  it("creates the account and sends the email, password and the browser's timezone", async () => {
     const server = fakeApi({
       [REGISTER]: () => reply(201, session("a1")),
       [ME]: () => reply(200, ALICE),
@@ -256,6 +256,7 @@ describe("register form", () => {
     expect(server.calls[0].body).toEqual({
       email: "new@example.com",
       password: "correct-horse-battery",
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   });
 });

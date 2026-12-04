@@ -170,6 +170,7 @@ REST_FRAMEWORK = {
         "login_ip": "20/min",  # per address, across emails
         "register": "10/hour",
         "session": "60/min",  # refresh and logout
+        "password": "5/min",  # changing a password, per account
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }

@@ -89,7 +89,7 @@ def test_me_with_a_valid_token(session, user):
     _, login = session
     res = bearer(login.data["access"]).get(ME)
     assert res.status_code == 200
-    assert res.data == {"id": user.id, "email": user.email, "is_staff": False}
+    assert (res.data["id"], res.data["email"], res.data["is_staff"]) == (user.id, user.email, False)
 
 
 def test_the_cookie_alone_does_not_authenticate_api_calls(session):
