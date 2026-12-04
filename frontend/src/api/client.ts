@@ -8,7 +8,10 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 export interface RequestOptions {
   method?: Method;
+  /** A FormData body is sent as a multipart upload; anything else is sent as JSON */
   body?: unknown;
+  /** "blob" for files such as the profile picture */
+  responseType?: "json" | "blob";
   signal?: AbortSignal;
   headers?: Record<string, string>;
   /** Set false for the sign-in endpoints, which must not send (or retry with) an access token */
@@ -54,7 +57,8 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
 }
 
 async function send<T>(path: string, options: RequestOptions, mayRetry: boolean): Promise<T> {
-  const { method = "GET", body, signal, headers = {} } = options;
+  const { method = "GET", body, signal, headers = {}, responseType = "json" } = options;
+  const isUpload = body instanceof FormData;
   const credentials = options.auth === false ? null : auth.getCredentials();
 
   let res: Response;
@@ -64,14 +68,15 @@ async function send<T>(path: string, options: RequestOptions, mayRetry: boolean)
       signal,
       credentials: "same-origin",
       headers: {
-        Accept: "application/json",
+        Accept: responseType === "blob" ? "*/*" : "application/json",
         // Required by the API on cookie endpoints: a cross-site form can't add custom headers.
         "X-Requested-With": "flashcards-web",
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+        // For an upload the browser must write Content-Type itself, to include the boundary.
+        ...(body !== undefined && !isUpload ? { "Content-Type": "application/json" } : {}),
         ...(credentials ? { Authorization: `Bearer ${credentials.token}` } : {}),
         ...headers,
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isUpload ? body : JSON.stringify(body),
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") throw err; // caller cancelled
@@ -81,6 +86,8 @@ async function send<T>(path: string, options: RequestOptions, mayRetry: boolean)
   if (res.status === 401 && credentials && mayRetry) {
     if (await auth.onUnauthorized(credentials)) return send<T>(path, options, false);
   }
+
+  if (res.ok && responseType === "blob") return (await res.blob()) as T;
 
   const data = await parseJson(res);
   if (!res.ok) {

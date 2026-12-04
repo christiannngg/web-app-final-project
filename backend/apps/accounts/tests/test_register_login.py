@@ -16,7 +16,17 @@ def test_register_creates_account_and_starts_a_session(browser):
 
     assert res.status_code == 201
     assert res.data["user"]["email"] == "new@example.com"
-    assert set(res.data["user"]) == {"id", "email", "is_staff"}
+    # An explicit allowlist: nothing else about the account (hash, flags) ever reaches the client.
+    assert set(res.data["user"]) == {
+        "id",
+        "email",
+        "is_staff",
+        "display_name",
+        "timezone",
+        "daily_goal",
+        "avatar_url",
+        "avatar_alt",
+    }
     assert res.data["access"]
     assert "refresh" not in res.data
     assert PASSWORD not in res.content.decode()

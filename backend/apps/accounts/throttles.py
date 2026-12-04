@@ -45,3 +45,14 @@ class SessionThrottle(ClientIPThrottle):
     """Token refresh and logout."""
 
     scope = "session"
+
+
+class PasswordChangeThrottle(SimpleRateThrottle):
+    """A stolen access token must not be able to guess the current password quickly."""
+
+    scope = "password"
+
+    def get_cache_key(self, request, view):
+        if not request.user.is_authenticated:
+            return None
+        return self.cache_format % {"scope": self.scope, "ident": request.user.pk}

@@ -1,7 +1,14 @@
 import { create } from "zustand";
 
-import { authApi, isApiError, setAuthHooks } from "../api";
-import type { Credentials, LoginDetails, Session, User } from "../api";
+import { authApi, isApiError, profileApi, setAuthHooks } from "../api";
+import type {
+  Credentials,
+  LoginDetails,
+  PasswordChange,
+  RegisterDetails,
+  Session,
+  User,
+} from "../api";
 import { withSessionLock } from "../lib/sessionLock";
 import { toast } from "./toastStore";
 
@@ -22,8 +29,12 @@ interface AuthState {
   signedOut: boolean;
   restore: () => Promise<void>;
   login: (details: LoginDetails) => Promise<void>;
-  register: (details: LoginDetails) => Promise<void>;
+  register: (details: RegisterDetails) => Promise<void>;
   logout: () => Promise<void>;
+  /** Show what the server now says about the signed-in user (after saving settings) */
+  setUser: (user: User) => void;
+  /** Throws if the password wasn't changed. On success this device gets a fresh session. */
+  changePassword: (change: PasswordChange) => Promise<void>;
 }
 
 type TabMessage = "signed-in" | "signed-out";
@@ -60,6 +71,19 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     login: (details) => start(() => authApi.login(details)),
     register: (details) => start(() => authApi.register(details)),
+
+    setUser: (user) => {
+      // Never let a late response swap in someone else's details after an account switch.
+      if (get().user?.id === user.id) set({ user });
+    },
+
+    changePassword: async (change) => {
+      // Not inside the session lock: if the access token has just expired, this request's retry
+      // needs that lock to refresh it.
+      const session = await profileApi.changePassword(change);
+      await withSessionLock(async () => applySession(session));
+      tellOtherTabs("signed-in");
+    },
 
     // Throws if the server couldn't be told: the cookie would still work, so stay logged in.
     logout: async () => {

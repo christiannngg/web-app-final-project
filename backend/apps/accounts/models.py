@@ -1,5 +1,6 @@
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
@@ -62,3 +63,44 @@ class User(AbstractBaseUser, PermissionsMixin):
     def save(self, *args, **kwargs):
         self.email = normalize_email(self.email)
         super().save(*args, **kwargs)
+
+
+DAILY_GOAL_DEFAULT = 20
+DAILY_GOAL_MIN = 1
+DAILY_GOAL_MAX = 500
+DISPLAY_NAME_MAX_LENGTH = 50
+
+
+class Profile(models.Model):
+    """Everything about a person that isn't needed to log them in."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="profile")
+    display_name = models.CharField(max_length=DISPLAY_NAME_MAX_LENGTH, blank=True)
+    # An IANA name such as "America/Los_Angeles". The browser's guess is saved at first sign-up.
+    timezone = models.CharField(max_length=64, default="UTC")
+    daily_goal = models.PositiveSmallIntegerField(
+        default=DAILY_GOAL_DEFAULT,
+        validators=[MinValueValidator(DAILY_GOAL_MIN), MaxValueValidator(DAILY_GOAL_MAX)],
+        help_text="Cards to study each day.",
+    )
+    # The picture itself: a 256 px WebP, re-encoded by the server (see avatars.py). Kept in the
+    # database so the app needs no separate file storage.
+    avatar = models.BinaryField(null=True, blank=True, editable=False)
+    avatar_updated_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    def __str__(self):
+        return f"Profile of {self.user}"
+
+    @property
+    def has_avatar(self) -> bool:
+        return self.avatar_updated_at is not None
+
+
+def profile_for(user: User) -> Profile:
+    """The user's profile. Accounts made before profiles existed get theirs on first use."""
+    cached = getattr(user, "_profile_cache", None)
+    if cached is not None:
+        return cached
+    profile, _ = Profile.objects.get_or_create(user=user)
+    user._profile_cache = profile
+    return profile

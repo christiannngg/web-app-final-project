@@ -55,4 +55,41 @@ describe("api client", () => {
     const err = (await api.get("/x/").catch((e: unknown) => e)) as ApiError;
     expect(err.message).not.toMatch(/traceback/i);
   });
+
+  it("sends JSON bodies with a JSON content type", async () => {
+    mockFetch(200, {});
+    await api.post("/x/", { a: 1 });
+    const init = vi.mocked(fetch).mock.calls[0][1]!;
+    expect(init.body).toBe('{"a":1}');
+    expect(init.headers).toHaveProperty("Content-Type", "application/json");
+  });
+
+  it("sends a FormData body untouched and leaves the content type to the browser", async () => {
+    mockFetch(200, {});
+    const form = new FormData();
+    form.append("avatar", new File(["x"], "me.png", { type: "image/png" }));
+
+    await api.put("/me/avatar/", form);
+
+    const init = vi.mocked(fetch).mock.calls[0][1]!;
+    expect(init.body).toBe(form); // not JSON.stringify(form), which would send "{}"
+    expect(init.headers).not.toHaveProperty("Content-Type"); // the boundary must come from fetch
+  });
+
+  it("can return a file instead of JSON, and still reports errors in the usual way", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(new Response(new Uint8Array([1, 2, 3]), { status: 200 }))
+        .mockResolvedValueOnce(new Response(null, { status: 404 })),
+    );
+
+    const file = await api.get<Blob>("/me/avatar/", { responseType: "blob" });
+    expect(file.size).toBe(3);
+    const err = (await api
+      .get("/me/avatar/", { responseType: "blob" })
+      .catch((e: unknown) => e)) as ApiError;
+    expect(err.status).toBe(404);
+  });
 });

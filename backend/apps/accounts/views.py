@@ -1,20 +1,38 @@
 from django.conf import settings
 from django.contrib.auth.models import update_last_login
 from django.db import transaction
+from django.http import HttpResponse
+from django.utils import timezone
 from rest_framework import status
-from rest_framework.generics import RetrieveAPIView
+from rest_framework.exceptions import ValidationError
+from rest_framework.negotiation import DefaultContentNegotiation
+from rest_framework.parsers import MultiPartParser
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 
-from apps.core.permissions import IsAdmin
+from apps.core.permissions import IsAdmin, IsOwner
 
+from .avatars import CONTENT_TYPE, MAX_UPLOAD_BYTES, InvalidAvatar, process_avatar
 from .cookies import clear_refresh_cookie, set_refresh_cookie
 from .exceptions import SessionExpired
-from .models import User
+from .models import User, profile_for
 from .permissions import TrustedBrowserRequest
-from .serializers import LoginSerializer, RegisterSerializer, UserSerializer
-from .throttles import LoginAccountThrottle, LoginIPThrottle, RegisterThrottle, SessionThrottle
+from .serializers import (
+    ChangePasswordSerializer,
+    LoginSerializer,
+    ProfileUpdateSerializer,
+    RegisterSerializer,
+    UserSerializer,
+)
+from .throttles import (
+    LoginAccountThrottle,
+    LoginIPThrottle,
+    PasswordChangeThrottle,
+    RegisterThrottle,
+    SessionThrottle,
+)
 from .tokens import (
     SESSION_CLAIM,
     SessionToken,
@@ -132,13 +150,94 @@ class LogoutView(CookieAuthView):
         return response
 
 
-class MeView(RetrieveAPIView):
-    """The signed-in user. S1-3 adds PATCH and profile fields."""
+class MeView(APIView):
+    """The signed-in user and their settings. Email is the login, so it can't be changed here."""
 
-    serializer_class = UserSerializer
+    permission_classes = [IsOwner]
+    owner_field = "user"  # IsOwner checks the profile; there is only ever the caller's own
 
-    def get_object(self):
-        return self.request.user
+    def get(self, request):
+        profile_for(request.user)
+        return Response(UserSerializer(request.user).data)
+
+    def patch(self, request):
+        profile = profile_for(request.user)
+        self.check_object_permissions(request, profile)
+        serializer = ProfileUpdateSerializer(profile, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(UserSerializer(request.user).data)
+
+
+class AnyAccept(DefaultContentNegotiation):
+    """Answer whatever the Accept header says. The picture is not JSON, so a browser asking for
+    "image/*" would otherwise be refused with 406 before the view runs."""
+
+    def select_renderer(self, request, renderers, format_suffix=None):
+        return renderers[0], renderers[0].media_type
+
+
+class AvatarView(APIView):
+    """The caller's own picture. Only the owner can see it: other people's are not served yet."""
+
+    content_negotiation_class = AnyAccept
+    permission_classes = [IsOwner]
+    owner_field = "user"
+    parser_classes = [MultiPartParser]
+
+    def get(self, request):
+        profile = profile_for(request.user)
+        self.check_object_permissions(request, profile)
+        if not profile.has_avatar:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        response = HttpResponse(bytes(profile.avatar), content_type=CONTENT_TYPE)
+        response["Cache-Control"] = "private, max-age=3600"  # the ?v= in the URL changes on upload
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    def put(self, request):
+        profile = profile_for(request.user)
+        self.check_object_permissions(request, profile)
+        # Refuse oversized bodies before reading them. Allowance for the multipart framing.
+        if int(request.META.get("CONTENT_LENGTH") or 0) > MAX_UPLOAD_BYTES + 64 * 1024:
+            raise ValidationError({"avatar": ["That picture is larger than 2 MB."]})
+        upload = request.data.get("avatar")
+        if upload is None or not hasattr(upload, "read"):
+            raise ValidationError({"avatar": ["Choose a picture to upload."]})
+        try:
+            picture = process_avatar(upload)
+        except InvalidAvatar as exc:
+            raise ValidationError({"avatar": exc.messages}) from exc
+        profile.avatar = picture
+        profile.avatar_updated_at = timezone.now()
+        profile.save(update_fields=["avatar", "avatar_updated_at"])
+        return Response(UserSerializer(request.user).data)
+
+    def delete(self, request):
+        profile = profile_for(request.user)
+        self.check_object_permissions(request, profile)
+        profile.avatar = None
+        profile.avatar_updated_at = None
+        profile.save(update_fields=["avatar", "avatar_updated_at"])
+        return Response(UserSerializer(request.user).data)
+
+
+class ChangePasswordView(APIView):
+    """Changing the password signs every other device out and keeps this one signed in."""
+
+    permission_classes = [IsAuthenticated, TrustedBrowserRequest]
+    throttle_classes = [PasswordChangeThrottle]
+
+    def post(self, request):
+        user = request.user
+        serializer = ChangePasswordSerializer(data=request.data, context={"user": user})
+        serializer.is_valid(raise_exception=True)
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])
+        # Every token made with the old password stops working (CHECK_REVOKE_TOKEN), including
+        # this browser's. Start a fresh session here so the person isn't logged out of their
+        # own change.
+        return session_response(user)
 
 
 class ModerationSummaryView(APIView):

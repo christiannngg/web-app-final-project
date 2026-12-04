@@ -4,6 +4,7 @@ const FRIENDLY: Record<number, string> = {
   401: "Your session has expired or you're not logged in. Please log in to continue.",
   403: "You don't have permission to do that.",
   404: "We couldn't find what you were looking for.",
+  413: "That file is too large. Choose a smaller one.",
   429: "You're doing that too quickly. Please wait a moment and try again.",
   500: "Something went wrong on our side. Please try again in a moment.",
 };
