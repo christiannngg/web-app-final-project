@@ -110,7 +110,7 @@ cd frontend && npm run lint && npm run typecheck && npm test && npm run build
     | Setting            | Value                                                                                                                                                    |
     | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
     | Pre-deploy command | `python manage.py migrate --noinput` (click **Add pre-deploy step** under Start Command to show the field)                                               |
-    | Start command      | `/bin/sh -c 'python manage.py collectstatic --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --access-logfile -'` |
+    | Start command      | `/bin/sh -c 'python manage.py collectstatic --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --access-logfile -'`                 |
     | Healthcheck path   | `/api/health/`                                                                                                                                           |
 
    Railway stages dashboard changes: deploy them from the banner that appears.
