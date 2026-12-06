@@ -36,6 +36,11 @@ export function Decks() {
   );
 }
 
+function cardCount(n: number) {
+  if (n === 0) return "No cards yet";
+  return n === 1 ? "1 card" : `${n} cards`;
+}
+
 type Dialog = { kind: "create" } | { kind: "edit" | "delete"; deck: Deck } | null;
 
 function DeckList({ initial }: { initial: Deck[] }) {
@@ -79,6 +84,7 @@ function DeckList({ initial }: { initial: Deck[] }) {
                 <Link to={`/decks/${deck.id}`}>{deck.title}</Link>
               </h2>
               <p className={styles.description}>{deck.description}</p>
+              <p className={styles.count}>{cardCount(deck.card_count)}</p>
               <div className={styles.actions}>
                 <Button
                   variant="secondary"

@@ -47,7 +47,14 @@ def test_create_a_deck(client, user):
     res = client.post(LIST, {"title": "Biology", "description": "Cells"}, format="json")
 
     assert res.status_code == 201
-    assert set(res.json()) == {"id", "title", "description", "created_at", "updated_at"}
+    assert set(res.json()) == {
+        "id",
+        "title",
+        "description",
+        "card_count",
+        "created_at",
+        "updated_at",
+    }
     assert Deck.objects.get().owner == user
 
 

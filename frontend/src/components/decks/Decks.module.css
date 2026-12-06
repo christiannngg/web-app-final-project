@@ -44,6 +44,11 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap; /* keep the line breaks as typed */
 }
+.count {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
 .actions,
 .formActions {
   display: flex;

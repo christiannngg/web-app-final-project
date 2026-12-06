@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { decksApi, isApiError, type Deck } from "../api";
+import { CardSection } from "../components/cards/CardSection";
 import { DeckFormModal } from "../components/decks/DeckFormModal";
 import styles from "../components/decks/Decks.module.css";
 import { DeleteDeckDialog } from "../components/decks/DeleteDeckDialog";
@@ -75,9 +76,7 @@ function DeckView({ initial }: { initial: Deck }) {
         </div>
       </div>
       {deck.description && <p className={styles.detailDescription}>{deck.description}</p>}
-      <div className={styles.empty}>
-        <p>This deck has no cards yet. Adding cards is coming in the next update.</p>
-      </div>
+      <CardSection deckId={deck.id} />
 
       {dialog === "edit" && (
         <DeckFormModal

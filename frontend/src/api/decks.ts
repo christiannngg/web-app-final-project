@@ -4,6 +4,7 @@ export interface Deck {
   id: number;
   title: string;
   description: string;
+  card_count: number;
   /** ISO 8601, UTC */
   created_at: string;
   updated_at: string;
