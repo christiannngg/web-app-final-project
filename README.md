@@ -138,6 +138,23 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
 - Cards can be reordered by dragging the handle (mouse, touch, or keyboard: Space, arrows, Space)
   or with "Move up" and "Move down".
 
+## Demo data
+
+```bash
+cd backend
+SEED_DEMO_PASSWORD='choose-a-strong-one' uv run python manage.py seed
+```
+
+Creates `demo@example.com` (change with `SEED_DEMO_EMAIL`) with 3 decks and 40 cards, in the folders
+Languages and Geography (one deck is left unfiled) and with tags. The content is in
+`apps/decks/seed_data.py`.
+
+- The password is only read from the environment, and must pass the same checks as a sign-up.
+- Safe to run again: anything already there is left alone, so nothing is duplicated and edits
+  survive. `--reset` deletes the demo user's decks, folders and tags and rebuilds them.
+- Only works on a non-admin demo account, and refuses to run when `DJANGO_DEBUG` is off unless
+  `--allow-production` is given (that is how it will be used for the live demo in Sprint 6).
+
 ## Sessions in the frontend
 
 - Pages: `/register`, `/login`, `/account` (profile, picture and password; signed-in users) and

@@ -182,17 +182,17 @@ function DeckList({
 
             {shown.length === 0 ? (
               <div className={styles.empty}>
-                {decks.length === 0 ? (
-                  <>
-                    <p>You don't have any decks yet. A deck holds the flashcards for one topic.</p>
-                    <Button onClick={newDeck}>Create your first deck</Button>
-                  </>
-                ) : folder ? (
+                {folder ? (
                   <>
                     <p>
                       This folder is empty. Add a deck to it, or move one in by editing the deck.
                     </p>
                     <Button onClick={newDeck}>Create a deck in this folder</Button>
+                  </>
+                ) : decks.length === 0 ? (
+                  <>
+                    <p>You don't have any decks yet. A deck holds the flashcards for one topic.</p>
+                    <Button onClick={newDeck}>Create your first deck</Button>
                   </>
                 ) : (
                   <p>Every deck is in a folder.</p>
