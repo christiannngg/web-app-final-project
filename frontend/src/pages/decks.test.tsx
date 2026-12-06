@@ -21,11 +21,13 @@ const CREATE = "POST /decks/";
 const ONE = "GET /decks/1/";
 const SAVE = "PATCH /decks/1/";
 const DELETE = "DELETE /decks/1/";
+const CARDS = "GET /decks/1/cards/";
 
 const deck = (over: Partial<Deck> = {}): Deck => ({
   id: 1,
   title: "Biology",
   description: "Cells and tissues",
+  card_count: 0,
   created_at: "2026-12-01T00:00:00Z",
   updated_at: "2026-12-01T00:00:00Z",
   ...over,
@@ -193,6 +195,7 @@ describe("deck page", () => {
   it("shows the deck and returns to the list after deleting it", async () => {
     fakeApi({
       [ONE]: () => reply(200, deck()),
+      [CARDS]: () => reply(200, []),
       [DELETE]: () => reply(204),
       [LIST]: () => reply(200, []),
     });

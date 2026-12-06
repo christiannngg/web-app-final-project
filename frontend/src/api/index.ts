@@ -1,5 +1,7 @@
 export { authApi } from "./auth";
 export type { LoginDetails, RegisterDetails, Session, User } from "./auth";
+export { cardsApi } from "./cards";
+export type { Card, CardInput } from "./cards";
 export { api, request, setAuthHooks } from "./client";
 export type { Credentials } from "./client";
 export { decksApi } from "./decks";

@@ -1,7 +1,7 @@
 # AI Flashcards with Spaced Repetition
 
 Django + DRF API, PostgreSQL, React + TypeScript (Vite), Zustand. Monorepo: `/backend` and `/frontend`.
-Status: **Sprint 1 complete** (accounts, sessions, roles and profile settings); Sprint 2 in progress (decks). See `CONTRIBUTING.md` for the commit convention.
+Status: **Sprint 1 complete** (accounts, sessions, roles and profile settings); Sprint 2 in progress (decks and cards). See `CONTRIBUTING.md` for the commit convention.
 
 ## Local setup
 
@@ -95,8 +95,26 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
   Up to 200 decks per person.
 - Text is stored as typed (HTML is not stripped) and only ever rendered as text. The server removes
   control and bidirectional-override characters (`apps/core/text.py`).
-- Deleting an account deletes its decks.
+- Deleting an account deletes its decks, and deleting a deck deletes its cards.
+- Each deck includes `card_count`.
 - Pages: `/decks` and `/decks/{id}` (signed-in users).
+
+## Cards
+
+| Endpoint (under `/api/decks/{deck}/`) | Body                        | Success                          |
+| ------------------------------------- | --------------------------- | -------------------------------- |
+| `GET cards/`                          | none                        | 200: the cards in deck order     |
+| `POST cards/`                         | `front`, `back`, `hint?`    | 201: the card, added at the end  |
+| `POST cards/bulk/`                    | `cards`: a list of the same | 201: the new cards (all or none) |
+| `PUT cards/order/`                    | `ids`: every card id        | 204                              |
+| `PATCH cards/{id}/`                   | any of the three fields     | 200: the card                    |
+| `DELETE cards/{id}/`                  | none                        | 204                              |
+
+- Front and back: up to 1,000 characters, line breaks kept. Hint: optional, up to 200, one line.
+- Up to 500 cards per deck. Another person's deck or card is a 404.
+- "Add many" takes one card per line, `front | back | hint`, or tab-separated rows.
+- Cards can be reordered by dragging the handle (mouse, touch, or keyboard: Space, arrows, Space)
+  or with "Move up" and "Move down".
 
 ## Sessions in the frontend
 
