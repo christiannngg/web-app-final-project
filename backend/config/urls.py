@@ -6,6 +6,8 @@ urlpatterns = [
     path("api/", include("apps.core.urls")),
     path("api/", include("apps.accounts.urls")),
     path("api/", include("apps.decks.urls")),
+    path("api/", include("apps.study.urls")),
+    path("api/", include("apps.search.urls")),
 ]
 
 if settings.ADMIN_ENABLED:

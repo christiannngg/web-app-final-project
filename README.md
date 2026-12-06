@@ -138,6 +138,37 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
 - Cards can be reordered by dragging the handle (mouse, touch, or keyboard: Space, arrows, Space)
   or with "Move up" and "Move down".
 
+## Study (spaced repetition)
+
+Scheduling is SM-2 (`backend/apps/study/sm2.py`, a pure module with a test table). The buttons
+Again / Hard / Good / Easy are quality 1 / 3 / 4 / 5. A pass (3+) gives intervals of 1 day, 6 days,
+then the last interval times the ease factor; a fail starts over at 1 day and leaves ease alone.
+A card is due at local midnight of its due day, in the timezone from your settings. New cards are
+capped at 20 a day.
+
+| Endpoint                   | Body / query                                     | Success                                              |
+| -------------------------- | ------------------------------------------------ | ---------------------------------------------------- |
+| `GET /api/study/due/`      | optional `deck`, `limit` (default 50, max 200)   | 200: `cards` (due first, oldest due first, then new), `counts`, `next_due_at`, `timezone` |
+| `POST /api/study/review/`  | `card`, `quality` (1-5), `client_id` (a UUID)    | 201: the new schedule; 200 with `replayed: true` if that `client_id` was already saved |
+| `GET /api/study/summary/`  | none                                             | 200: due and new counts, in total and per deck       |
+
+Sending the same `client_id` again is safe, so a rating retried after a network error is never
+counted twice. In the browser: Space flips the card, 1-4 rate it, and a card rated Again comes back
+later in the same session.
+
+## Search
+
+| Endpoint                   | Query                                                               | Success                         |
+| -------------------------- | ------------------------------------------------------------------- | ------------------------------- |
+| `GET /api/search/decks/`   | `q`, `tag`, `folder` (id or `none`), `due` (`due`, `new`, `later`), `page`, `page_size` (max 50) | 200: `count`, `page`, `pages`, `page_size`, `results` |
+| `GET /api/search/cards/`   | the same, plus `deck`                                               | 200: the same shape             |
+
+`q` is split into words and every word must appear (case-insensitive) in a deck's title,
+description or tags, or in a card's front, back or hint. It is matched as plain text, so `%`, `_`,
+quotes and SQL fragments mean nothing special. On Postgres, migration `decks/0004_search_indexes`
+adds trigram indexes (when the `pg_trgm` extension can be created); on any other database, or if
+that fails, search still works, just without the indexes.
+
 ## Demo data
 
 ```bash

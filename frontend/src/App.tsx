@@ -14,6 +14,7 @@ import { Login } from "./pages/Login";
 import { Moderation } from "./pages/Moderation";
 import { NotFound } from "./pages/NotFound";
 import { Register } from "./pages/Register";
+import { Study } from "./pages/Study";
 import { useAuthStore } from "./stores/authStore";
 
 export function AppRoutes() {
@@ -28,6 +29,8 @@ export function AppRoutes() {
         <Route element={<RequireAuth />}>
           <Route path="decks" element={<Decks />} />
           <Route path="decks/:deckId" element={<DeckDetail />} />
+          <Route path="decks/:deckId/study" element={<Study />} />
+          <Route path="study" element={<Study />} />
           <Route path="account" element={<Account />} />
           <Route element={<RequireAdmin />}>
             <Route path="moderation" element={<Moderation />} />
