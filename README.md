@@ -169,6 +169,60 @@ quotes and SQL fragments mean nothing special. On Postgres, migration `decks/000
 adds trigram indexes (when the `pg_trgm` extension can be created); on any other database, or if
 that fails, search still works, just without the indexes.
 
+## Progress (stats)
+
+`GET /api/study/stats/?days=30` (7 to 365) returns reviews per day, accuracy, current and longest
+streak, cards by maturity and today's goal progress. Days are the person's own local days (their
+profile timezone). Accuracy = Good/Easy (quality 4 or 5) out of all ratings. Maturity: new (no
+study state), learning (interval under 21 days), mature (21 days or more). A streak day is any
+local day with at least one review. The page is `/progress`; Home shows a goal ring and the streak.
+
+## Reminders
+
+Settings has a daily goal (cards per day, any review counts), a reminder opt-in and an hour.
+Reminders are sent by a management command meant to run **hourly**:
+
+```bash
+python manage.py send_reminders            # sends what is due now
+python manage.py send_reminders --dry-run  # says who would get one
+python manage.py send_reminders --now 2026-12-07T18:05:00+00:00   # pretend it is then
+```
+
+It emails each opted-in person at most once per local day, from their reminder hour up to 3 hours
+later (so one missed run doesn't lose the day), and skips them if the goal is met or nothing is due.
+On Railway add a cron service that runs the command with schedule `0 * * * *`.
+
+| Variable | Meaning |
+| --- | --- |
+| `EMAIL_BACKEND` | Defaults to the console backend (mail is printed). For real mail use `django.core.mail.backends.smtp.EmailBackend`. |
+| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` | SMTP settings |
+| `DEFAULT_FROM_EMAIL` | The sender |
+| `FRONTEND_URL` | Base address for links in the email |
+
+Every email has an unsubscribe link (`/unsubscribe?token=...`) that needs no login. The token is
+signed and valid for a year; unsubscribing is a POST so mail scanners that open links can't do it.
+Note: addresses are not verified at sign-up, so the unsubscribe link is the safeguard.
+
+## Import and export (CSV)
+
+- `GET /api/export/decks/` all decks, or `?deck=<id>` one. Streamed CSV (UTF-8 with BOM).
+- `POST /api/import/decks/preview/` (multipart `file`) reports what would happen and saves nothing.
+- `POST /api/import/decks/` imports the same file, all or nothing.
+
+Columns: `deck, description, folder, tags, front, back, hint`. Only `deck`, `front`, `back` are
+required; order does not matter. Tags are separated by `;` (a literal `;` or `\` is escaped with a
+backslash). A row with only a deck title makes an empty deck. Review history is not exported and
+imported cards start as new. A title you already have becomes `Title (2)`; nothing is overwritten.
+
+Limits: `.csv` only, 2 MiB, 5,000 rows, 500 cards per deck, 200 decks and 50 folders per person,
+10 tags per deck. Problems come back as a list of `{row, column, message}` (first 50) with
+status 200 and `ok: false`; a wrong file type is 400 and an oversized upload is 413.
+
+Safety: cells starting with `=`, `+`, `-`, `@`, tab or CR are prefixed with `'` on export so a
+spreadsheet shows them as text (the import removes that one `'` again, so a round trip is exact).
+Imported text is stored as plain text, control and bidi characters are removed, and the file is
+never parsed by anything other than Python's `csv` module.
+
 ## Demo data
 
 ```bash

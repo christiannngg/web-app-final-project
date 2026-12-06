@@ -24,6 +24,8 @@ def test_register_creates_account_and_starts_a_session(browser):
         "display_name",
         "timezone",
         "daily_goal",
+        "reminder_enabled",
+        "reminder_hour",
         "avatar_url",
         "avatar_alt",
     }

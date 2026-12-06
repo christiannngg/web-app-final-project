@@ -12,15 +12,19 @@ export { ApiError, friendlyMessage, getErrorMessage, isApiError } from "./errors
 export type { FieldErrors } from "./errors";
 export { moderationApi } from "./moderation";
 export type { ModerationSummary } from "./moderation";
-export { profileApi } from "./profile";
+export { profileApi, reminderApi } from "./profile";
 export type { PasswordChange, ProfileChanges } from "./profile";
 export { studyApi } from "./study";
 export type {
   ReviewInput,
   ReviewResult,
   StudyCard,
+  StatsDay,
   StudyQueue,
+  StudyStats,
   StudySummary,
 } from "./study";
 export { DUE_STATUSES, searchApi } from "./search";
 export type { CardHit, DueStatus, Page, SearchFilters } from "./search";
+export { MAX_IMPORT_BYTES, portabilityApi } from "./portability";
+export type { ImportDeck, ImportIssue, ImportReport } from "./portability";

@@ -8,6 +8,8 @@ const profile = (email: string) => ({
   display_name: "",
   timezone: "UTC",
   daily_goal: 20,
+  reminder_enabled: false,
+  reminder_hour: 18,
   avatar_url: null,
   avatar_alt: `Profile picture of ${email.split("@")[0]}`,
 });

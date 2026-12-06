@@ -19,6 +19,7 @@ const GUEST_ITEMS = [
 const USER_ITEMS = [
   { to: "/study", label: "Study", end: false },
   { to: "/decks", label: "Decks", end: false },
+  { to: "/progress", label: "Progress", end: false },
   { to: "/account", label: "Account", end: false },
 ];
 const ADMIN_ITEMS = [{ to: "/moderation", label: "Moderation", end: false }];

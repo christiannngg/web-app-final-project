@@ -55,6 +55,8 @@ def test_a_new_account_has_sensible_defaults(user):
         "display_name": "",
         "timezone": "UTC",
         "daily_goal": 20,
+        "reminder_enabled": False,
+        "reminder_hour": 18,
         "avatar_url": None,
         "avatar_alt": "Profile picture of learner",
     }
@@ -467,3 +469,30 @@ def test_guessing_the_current_password_is_rate_limited(device):
 
     assert statuses[:5] == [400] * 5
     assert statuses[5:] == [429, 429]
+
+
+def test_reminders_are_off_by_default_and_can_be_set(user):
+    client = signed_in(user)
+    assert client.get(ME).data["reminder_enabled"] is False
+
+    res = client.patch(ME, {"reminder_enabled": True, "reminder_hour": 7}, format="json")
+
+    assert res.status_code == 200
+    assert (res.data["reminder_enabled"], res.data["reminder_hour"]) == (True, 7)
+    profile = Profile.objects.get(user=user)
+    assert (profile.reminder_enabled, profile.reminder_hour) == (True, 7)
+
+
+@pytest.mark.parametrize("hour", [-1, 24, "noon", 7.5])
+def test_a_reminder_hour_must_be_a_whole_hour_of_the_day(user, hour):
+    res = signed_in(user).patch(ME, {"reminder_hour": hour}, format="json")
+
+    assert res.status_code == 400
+    assert "reminder_hour" in res.data["error"]["fields"]
+
+
+def test_the_last_reminder_date_cannot_be_set_by_the_client(user):
+    res = signed_in(user).patch(ME, {"last_reminder_on": "2020-01-01"}, format="json")
+
+    assert res.status_code == 200
+    assert Profile.objects.get(user=user).last_reminder_on is None

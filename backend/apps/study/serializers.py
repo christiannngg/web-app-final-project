@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from .queue import DEFAULT_LIMIT, MAX_LIMIT
+from .stats import DEFAULT_DAYS, MAX_DAYS, MIN_DAYS
 
 RATING_RANGE = "Choose a rating from 0 to 5."
 LIMIT_RANGE = f"Ask for between 1 and {MAX_LIMIT} cards."
@@ -38,3 +39,18 @@ class ReviewSerializer(serializers.Serializer):
         },
     )
     client_id = serializers.UUIDField()
+
+
+DAYS_RANGE = f"Ask for between {MIN_DAYS} and {MAX_DAYS} days."
+
+
+class StatsParamsSerializer(serializers.Serializer):
+    """The query string of GET /study/stats/."""
+
+    days = serializers.IntegerField(
+        required=False,
+        default=DEFAULT_DAYS,
+        min_value=MIN_DAYS,
+        max_value=MAX_DAYS,
+        error_messages={"min_value": DAYS_RANGE, "max_value": DAYS_RANGE, "invalid": DAYS_RANGE},
+    )

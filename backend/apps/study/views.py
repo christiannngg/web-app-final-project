@@ -3,9 +3,11 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.accounts.models import profile_for
 from apps.core.permissions import IsOwner
 from apps.decks.models import Card, Deck
 
@@ -13,8 +15,10 @@ from . import sm2
 from .clock import day_bounds, user_zone
 from .models import CardState, ReviewLog
 from .queue import NEW_CARDS_PER_DAY, deck_counts, new_cards_left_today, study_queue
-from .serializers import DueParamsSerializer, ReviewSerializer
-from .throttles import ReviewThrottle
+from .reminders import user_for_token
+from .serializers import DueParamsSerializer, ReviewSerializer, StatsParamsSerializer
+from .stats import build_stats
+from .throttles import ReviewThrottle, UnsubscribeThrottle
 
 CLIENT_ID_REUSED = "That answer id was already used for a different card or rating."
 TRY_AGAIN = "Another answer for this card was saving at the same time. Please try again."
@@ -87,6 +91,17 @@ class SummaryView(APIView):
                 "decks": [{"deck": pk, **counts} for pk, counts in sorted(per_deck.items())],
             }
         )
+
+
+class StatsView(APIView):
+    """Streaks, accuracy and the other numbers behind the progress dashboard. Own reviews only."""
+
+    permission_classes = [IsOwner]
+
+    def get(self, request):
+        params = StatsParamsSerializer(data=request.query_params)
+        params.is_valid(raise_exception=True)
+        return Response(build_stats(request.user, timezone.now(), params.validated_data["days"]))
 
 
 def result_payload(log: ReviewLog, *, replayed: bool) -> dict:
@@ -169,3 +184,31 @@ class ReviewView(APIView):
             due_at=due_at,
             reviewed_at=now,
         )
+
+
+BAD_LINK = "This unsubscribe link is not valid. Turn reminders off in your account settings."
+
+
+class UnsubscribeView(APIView):
+    """Turns a person's reminders off from the link in an email. No login: the signed token in the
+    link is the proof. It changes only that one setting, and doing it twice does no harm.
+
+    It is a POST (the page asks the person to confirm) so that mail scanners that open links
+    cannot unsubscribe anyone. Mail apps' one-click unsubscribe POSTs the token in the query.
+    """
+
+    permission_classes = [AllowAny]
+    authentication_classes: list = []  # a stale login must not matter here
+    throttle_classes = [UnsubscribeThrottle]
+
+    def post(self, request):
+        token = request.data.get("token") if hasattr(request.data, "get") else None
+        token = token or request.query_params.get("token")
+        user = user_for_token(token) if isinstance(token, str) and len(token) < 500 else None
+        if user is None:
+            raise ValidationError({"token": [BAD_LINK]})
+        profile = profile_for(user)
+        if profile.reminder_enabled:
+            profile.reminder_enabled = False
+            profile.save(update_fields=["reminder_enabled"])
+        return Response({"unsubscribed": True})

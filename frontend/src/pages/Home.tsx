@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 
+import { ProgressGlance } from "../components/progress/ProgressGlance";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useAuthStore } from "../stores/authStore";
 
@@ -14,6 +15,7 @@ export function Home() {
         Build decks, review them on a spaced-repetition schedule, and generate cards from your notes.
         The core features arrive sprint by sprint.
       </p>
+      {user && <ProgressGlance />}
       {user && (
         <p>
           You're logged in. <Link to="/study">Study what's due</Link>,{" "}

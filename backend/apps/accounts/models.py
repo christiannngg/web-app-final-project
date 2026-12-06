@@ -68,6 +68,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 DAILY_GOAL_DEFAULT = 20
 DAILY_GOAL_MIN = 1
 DAILY_GOAL_MAX = 500
+REMINDER_HOUR_DEFAULT = 18  # 6 pm, in the person's own timezone
 DISPLAY_NAME_MAX_LENGTH = 50
 
 
@@ -83,6 +84,15 @@ class Profile(models.Model):
         validators=[MinValueValidator(DAILY_GOAL_MIN), MaxValueValidator(DAILY_GOAL_MAX)],
         help_text="Cards to study each day.",
     )
+    # Email reminders are opt-in. The hour (0 to 23) is on the person's own clock, in `timezone`.
+    reminder_enabled = models.BooleanField(default=False)
+    reminder_hour = models.PositiveSmallIntegerField(
+        default=REMINDER_HOUR_DEFAULT,
+        validators=[MaxValueValidator(23)],
+        help_text="Local hour of day to be reminded, 0 to 23.",
+    )
+    # The person's local date of the last reminder, so one is never sent twice in a day.
+    last_reminder_on = models.DateField(null=True, blank=True, editable=False)
     # The picture itself: a 256 px WebP, re-encoded by the server (see avatars.py). Kept in the
     # database so the app needs no separate file storage.
     avatar = models.BinaryField(null=True, blank=True, editable=False)

@@ -12,6 +12,7 @@ DEFAULT_MESSAGES = {
     403: "You don't have permission to do that.",
     404: "We couldn't find what you were looking for.",
     405: "That action isn't supported.",
+    413: "That file is too large.",
     429: "Too many requests. Please wait a moment and try again.",
 }
 

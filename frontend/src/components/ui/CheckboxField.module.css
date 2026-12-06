@@ -1,0 +1,23 @@
+.field {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.box {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--color-primary);
+}
+.label {
+  display: inline-block;
+  min-height: var(--tap-target);
+  padding-top: 0.45rem;
+  font-weight: var(--font-weight-semibold);
+}
+.hint {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

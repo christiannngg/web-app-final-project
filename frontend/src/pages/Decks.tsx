@@ -242,6 +242,9 @@ function DeckList({
                     Study all due ({summary.due + summary.new})
                   </LinkButton>
                 )}
+                <LinkButton to="/import" variant="secondary">
+                  Import / export
+                </LinkButton>
                 {(decks.length > 0 || folder) && <Button onClick={newDeck}>New deck</Button>}
               </div>
             </div>

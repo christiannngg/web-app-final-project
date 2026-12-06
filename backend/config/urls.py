@@ -8,6 +8,7 @@ urlpatterns = [
     path("api/", include("apps.decks.urls")),
     path("api/", include("apps.study.urls")),
     path("api/", include("apps.search.urls")),
+    path("api/", include("apps.portability.urls")),
 ]
 
 if settings.ADMIN_ENABLED:

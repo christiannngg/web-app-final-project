@@ -21,3 +21,14 @@ export function pictureProblem(file: File): string | null {
     return "That picture is larger than 2 MB. Choose a smaller one.";
   return null;
 }
+
+/** "6:00 PM" for 18. The reminder hour is a whole hour on the person's own clock. */
+export function hourLabel(hour: number): string {
+  return `${hour % 12 || 12}:00 ${hour < 12 ? "AM" : "PM"}`;
+}
+export const HOUR_LABELS = Array.from({ length: 24 }, (_, hour) => hourLabel(hour));
+
+export function hourFromLabel(label: string): number {
+  const hour = HOUR_LABELS.indexOf(label);
+  return hour === -1 ? 18 : hour;
+}

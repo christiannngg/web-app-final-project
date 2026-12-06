@@ -5,12 +5,20 @@ export interface ProfileChanges {
   display_name?: string;
   timezone?: string;
   daily_goal?: number;
+  reminder_enabled?: boolean;
+  reminder_hour?: number;
 }
 
 export interface PasswordChange {
   current_password: string;
   new_password: string;
 }
+
+export const reminderApi = {
+  /** From the link in a reminder email. Needs no login: the token is the proof. */
+  unsubscribe: (token: string) =>
+    api.post<{ unsubscribed: true }>("/reminders/unsubscribe/", { token }),
+};
 
 export const profileApi = {
   update: (changes: ProfileChanges) => api.patch<User>("/me/", changes),

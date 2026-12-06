@@ -56,6 +56,35 @@ export interface StudySummary {
   decks: { deck: number; due: number; new: number }[];
 }
 
+export interface StatsDay {
+  /** A calendar day in the person's own timezone, YYYY-MM-DD */
+  date: string;
+  reviews: number;
+  /** Answers rated Good or Easy */
+  correct: number;
+}
+
+export interface StudyStats {
+  timezone: string;
+  /** The person's "today", YYYY-MM-DD */
+  today: string;
+  /** One entry per day, oldest first, ending today. Days without reviews are present with 0. */
+  days: StatsDay[];
+  window: {
+    days: number;
+    reviews: number;
+    correct: number;
+    /** 0 to 1, or null when there are no reviews in the window */
+    accuracy: number | null;
+    days_studied: number;
+  };
+  all_time: { reviews: number; correct: number; accuracy: number | null; days_studied: number };
+  streak: { current: number; longest: number; studied_today: boolean };
+  maturity: { new: number; learning: number; mature: number; total: number };
+  goal: { daily_goal: number; reviewed_today: number; met: boolean };
+  has_reviews: boolean;
+}
+
 export const studyApi = {
   due: (options: { deck?: number; limit?: number } = {}, signal?: AbortSignal) => {
     const query = new URLSearchParams();
@@ -65,5 +94,7 @@ export const studyApi = {
     return api.get<StudyQueue>(`/study/due/${text ? `?${text}` : ""}`, { signal });
   },
   review: (input: ReviewInput) => api.post<ReviewResult>("/study/review/", input),
+  stats: (days: number | undefined, signal?: AbortSignal) =>
+    api.get<StudyStats>(`/study/stats/${days === undefined ? "" : `?days=${days}`}`, { signal }),
   summary: (signal?: AbortSignal) => api.get<StudySummary>("/study/summary/", { signal }),
 };

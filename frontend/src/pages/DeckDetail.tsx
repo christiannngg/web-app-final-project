@@ -8,6 +8,7 @@ import styles from "../components/decks/Decks.module.css";
 import folderStyles from "../components/decks/Folders.module.css";
 import { DeleteDeckDialog } from "../components/decks/DeleteDeckDialog";
 import { Button } from "../components/ui/Button";
+import { ExportButton } from "../components/portability/ExportButton";
 import { LinkButton } from "../components/ui/LinkButton";
 import { Skeleton } from "../components/ui/Skeleton";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
@@ -82,6 +83,7 @@ function DeckView({ initial, folders }: { initial: Deck; folders: Folder[] }) {
           <Button variant="secondary" onClick={() => setDialog("edit")}>
             Edit deck
           </Button>
+          <ExportButton deck={deck}>Export CSV</ExportButton>
           <Button variant="secondary" onClick={() => setDialog("delete")}>
             Delete deck
           </Button>
