@@ -269,7 +269,7 @@ def test_query_counts_do_not_grow_with_the_data(client, user, django_assert_num_
         deck = Deck.objects.create(owner=user, title=f"Deck {number}")
         make_cards(deck, *[str(i) for i in range(20)])
 
-    with django_assert_num_queries(1):  # decks and their card counts together
+    with django_assert_num_queries(2):  # decks with card counts, then their tags
         assert [d["card_count"] for d in client.get("/api/decks/").json()] == [20] * 5
     with django_assert_num_queries(2):  # the deck (is it yours?), then its cards
         assert len(client.get(cards_url(deck)).json()) == 20

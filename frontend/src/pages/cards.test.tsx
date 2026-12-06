@@ -29,6 +29,8 @@ const deck = {
   id: 1,
   title: "Spanish",
   description: "",
+  folder: null,
+  tags: [],
   card_count: 0,
   created_at: stamp,
   updated_at: stamp,
@@ -45,7 +47,11 @@ const card = (id: number, front: string, over: Partial<Card> = {}): Card => ({
 const THREE = [card(11, "uno"), card(12, "dos"), card(13, "tres")];
 
 function open(routes: Parameters<typeof fakeApi>[0]) {
-  const api = fakeApi({ [DECK]: () => reply(200, deck), ...routes });
+  const api = fakeApi({
+    [DECK]: () => reply(200, deck),
+    "GET /folders/": () => reply(200, []),
+    ...routes,
+  });
   render(
     <MemoryRouter initialEntries={["/decks/1"]}>
       <AppRoutes />

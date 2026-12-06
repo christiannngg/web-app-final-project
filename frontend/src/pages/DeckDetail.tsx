@@ -1,10 +1,11 @@
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { decksApi, isApiError, type Deck } from "../api";
+import { decksApi, foldersApi, isApiError, type Deck, type Folder } from "../api";
 import { CardSection } from "../components/cards/CardSection";
 import { DeckFormModal } from "../components/decks/DeckFormModal";
 import styles from "../components/decks/Decks.module.css";
+import folderStyles from "../components/decks/Folders.module.css";
 import { DeleteDeckDialog } from "../components/decks/DeleteDeckDialog";
 import { Button } from "../components/ui/Button";
 import { Skeleton } from "../components/ui/Skeleton";
@@ -24,7 +25,11 @@ function LoadDeck({ id }: { id: number }) {
   const fetcher = useCallback(
     async (signal: AbortSignal) => {
       try {
-        return await decksApi.get(id, signal);
+        const [deck, folders] = await Promise.all([
+          decksApi.get(id, signal),
+          foldersApi.list(signal),
+        ]);
+        return { deck, folders };
       } catch (err) {
         if (isApiError(err) && err.status === 404) return null;
         throw err;
@@ -35,7 +40,11 @@ function LoadDeck({ id }: { id: number }) {
   const { state, retry } = useLoad(fetcher);
 
   if (state && "data" in state) {
-    return state.data ? <DeckView initial={state.data} /> : <NotFound />;
+    return state.data ? (
+      <DeckView initial={state.data.deck} folders={state.data.folders} />
+    ) : (
+      <NotFound />
+    );
   }
   return (
     <>
@@ -52,12 +61,13 @@ function LoadDeck({ id }: { id: number }) {
   );
 }
 
-function DeckView({ initial }: { initial: Deck }) {
+function DeckView({ initial, folders }: { initial: Deck; folders: Folder[] }) {
   const [deck, setDeck] = useState(initial);
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const navigate = useNavigate();
   const close = () => setDialog(null);
   useDocumentTitle(deck.title);
+  const folder = folders.find((f) => f.id === deck.folder);
 
   return (
     <>
@@ -76,11 +86,26 @@ function DeckView({ initial }: { initial: Deck }) {
         </div>
       </div>
       {deck.description && <p className={styles.detailDescription}>{deck.description}</p>}
+      {folder && (
+        <p className={folderStyles.where}>
+          In <Link to={`/decks?folder=${folder.id}`}>{folder.name}</Link>
+        </p>
+      )}
+      {deck.tags.length > 0 && (
+        <ul className={folderStyles.tags} aria-label="Tags">
+          {deck.tags.map((tag) => (
+            <li key={tag} className={folderStyles.tag}>
+              {tag}
+            </li>
+          ))}
+        </ul>
+      )}
       <CardSection deckId={deck.id} />
 
       {dialog === "edit" && (
         <DeckFormModal
           deck={deck}
+          folders={folders}
           onClose={close}
           onSaved={(next) => {
             setDeck(next);

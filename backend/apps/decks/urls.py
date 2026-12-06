@@ -2,14 +2,28 @@
 # checks each one requires a login.
 from django.urls import path
 
-from .views import CardBulkView, CardDetailView, CardListView, CardOrderView, DeckViewSet
+from .views import (
+    CardBulkView,
+    CardDetailView,
+    CardListView,
+    CardOrderView,
+    DeckViewSet,
+    FolderViewSet,
+)
 
 deck_list = DeckViewSet.as_view({"get": "list", "post": "create"})
 deck_detail = DeckViewSet.as_view(
     {"get": "retrieve", "patch": "partial_update", "delete": "destroy"}
 )
 
+folder_list = FolderViewSet.as_view({"get": "list", "post": "create"})
+folder_detail = FolderViewSet.as_view(
+    {"get": "retrieve", "patch": "partial_update", "delete": "destroy"}
+)
+
 urlpatterns = [
+    path("folders/", folder_list, name="folder-list"),
+    path("folders/<int:pk>/", folder_detail, name="folder-detail"),
     path("decks/", deck_list, name="deck-list"),
     path("decks/<int:pk>/", deck_detail, name="deck-detail"),
     path("decks/<int:deck_pk>/cards/", CardListView.as_view(), name="card-list"),

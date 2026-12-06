@@ -85,9 +85,9 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
 | Endpoint                   | Body                              | Success                                       |
 | -------------------------- | --------------------------------- | --------------------------------------------- |
 | `GET /api/decks/`          | none                              | 200: your decks, most recently changed first  |
-| `POST /api/decks/`         | `title`, optional `description`   | 201: the deck                                 |
+| `POST /api/decks/`         | `title`, optional `description`, `folder`, `tags` | 201: the deck                 |
 | `GET /api/decks/{id}/`     | none                              | 200: the deck                                 |
-| `PATCH /api/decks/{id}/`   | `title` and/or `description`      | 200: the deck                                 |
+| `PATCH /api/decks/{id}/`   | any of those fields               | 200: the deck                                 |
 | `DELETE /api/decks/{id}/`  | none                              | 204                                           |
 
 - All need a Bearer token. Anyone else's deck is a 404, for admins too.
@@ -95,9 +95,31 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
   Up to 200 decks per person.
 - Text is stored as typed (HTML is not stripped) and only ever rendered as text. The server removes
   control and bidirectional-override characters (`apps/core/text.py`).
-- Deleting an account deletes its decks, and deleting a deck deletes its cards.
-- Each deck includes `card_count`.
+- Deleting an account deletes its decks, folders and tags, and deleting a deck deletes its cards.
+- Each deck includes `card_count`, its `folder` (an id, or `null` for Unfiled) and its `tags`.
 - Pages: `/decks` and `/decks/{id}` (signed-in users).
+
+## Folders and tags
+
+| Endpoint                    | Body   | Success                                   |
+| --------------------------- | ------ | ----------------------------------------- |
+| `GET /api/folders/`         | none   | 200: your folders A to Z, with `deck_count` |
+| `POST /api/folders/`        | `name` | 201: the folder                           |
+| `PATCH /api/folders/{id}/`  | `name` | 200: the folder                           |
+| `DELETE /api/folders/{id}/` | none   | 204                                       |
+
+- Folders are flat: a deck is in at most one, set with `folder` (an id, or `null`) on the deck.
+  Names: up to 50 characters, unique per person ignoring case. Up to 50 folders per person.
+- Someone else's folder is a 404, and giving a deck someone else's folder id is a 400 that looks
+  the same as an id that doesn't exist.
+- Tags are sent as a list of names in `tags` on the deck: up to 10 per deck, 30 characters each,
+  repeats (in any capitalisation) merged. Leaving `tags` out of a PATCH keeps them; `[]` clears them.
+  There is no tags endpoint: a tag exists while a deck uses it and is deleted with the last one.
+  Tags are private to each person, so two people can use the same names.
+- Cascade rules: deleting a folder keeps its decks and moves them to Unfiled; deleting a deck
+  deletes its cards (and any tag only it used); deleting an account deletes everything it owns.
+- The `/decks` page has a folder sidebar (`?folder=<id>` or `?folder=none` filters the list), a
+  rename/delete for the open folder, and tag chips (each has a keyboard-operable remove button).
 
 ## Cards
 

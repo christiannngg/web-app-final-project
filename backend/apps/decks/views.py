@@ -10,7 +10,7 @@ from rest_framework.viewsets import ModelViewSet
 
 from apps.core.permissions import IsOwner
 
-from .models import MAX_CARDS_PER_DECK, Card, Deck
+from .models import MAX_CARDS_PER_DECK, Card, Deck, Folder, prune_tags
 from .serializers import (
     ORDER_MISMATCH,
     TOO_MANY_CARDS,
@@ -18,6 +18,7 @@ from .serializers import (
     CardOrderSerializer,
     CardSerializer,
     DeckSerializer,
+    FolderSerializer,
 )
 
 
@@ -36,8 +37,32 @@ class DeckViewSet(ModelViewSet):
         return (
             Deck.objects.filter(owner=self.request.user)
             .select_related("owner")
+            .prefetch_related("tags")
             .annotate(card_count=Count("cards"))
             .order_by(*Deck._meta.ordering)  # a counting query drops the default order
+        )
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+    def perform_destroy(self, instance):
+        with transaction.atomic():
+            instance.delete()
+            prune_tags(self.request.user)  # tags only that deck used go with it
+
+
+class FolderViewSet(ModelViewSet):
+    """The caller's own folders. Deleting one leaves its decks in place, as "Unfiled"."""
+
+    serializer_class = FolderSerializer
+    permission_classes = [IsOwner]
+    owner_field = "owner"
+
+    def get_queryset(self):
+        return (
+            Folder.objects.filter(owner=self.request.user)
+            .annotate(deck_count=Count("decks"))
+            .order_by(*Folder._meta.ordering)
         )
 
     def perform_create(self, serializer):
