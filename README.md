@@ -1,7 +1,7 @@
 # AI Flashcards with Spaced Repetition
 
 Django + DRF API, PostgreSQL, React + TypeScript (Vite), Zustand. Monorepo: `/backend` and `/frontend`.
-Status: **Sprint 1 complete** (accounts, sessions, roles and profile settings). See `CONTRIBUTING.md` for the commit convention.
+Status: **Sprint 1 complete** (accounts, sessions, roles and profile settings); Sprint 2 in progress (decks). See `CONTRIBUTING.md` for the commit convention.
 
 ## Local setup
 
@@ -79,6 +79,24 @@ Auth requests must send `X-Requested-With: flashcards-web` and an `Origin` liste
   - The API applies a change at once; the navigation updates after the page is reloaded.
 - `apps/core/permissions.py` has `IsAdmin` and `IsOwner`. Views that use `IsOwner` should also
   filter their queryset to the signed-in user, so other people's objects return 404.
+
+## Decks
+
+| Endpoint                   | Body                              | Success                                       |
+| -------------------------- | --------------------------------- | --------------------------------------------- |
+| `GET /api/decks/`          | none                              | 200: your decks, most recently changed first  |
+| `POST /api/decks/`         | `title`, optional `description`   | 201: the deck                                 |
+| `GET /api/decks/{id}/`     | none                              | 200: the deck                                 |
+| `PATCH /api/decks/{id}/`   | `title` and/or `description`      | 200: the deck                                 |
+| `DELETE /api/decks/{id}/`  | none                              | 204                                           |
+
+- All need a Bearer token. Anyone else's deck is a 404, for admins too.
+- Titles: up to 100 characters, unique per person ignoring case. Descriptions: up to 500.
+  Up to 200 decks per person.
+- Text is stored as typed (HTML is not stripped) and only ever rendered as text. The server removes
+  control and bidirectional-override characters (`apps/core/text.py`).
+- Deleting an account deletes its decks.
+- Pages: `/decks` and `/decks/{id}` (signed-in users).
 
 ## Sessions in the frontend
 

@@ -1,0 +1,65 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+/* Long unbroken titles must not push the page sideways on phones */
+.header h1 {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.header h1:focus {
+  outline: none; /* focus is moved here after a delete, not by tabbing */
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+}
+.card h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  overflow-wrap: anywhere;
+}
+.description {
+  flex: 1;
+  margin: 0;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap; /* keep the line breaks as typed */
+}
+.actions,
+.formActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.formActions {
+  justify-content: flex-end;
+}
+.empty {
+  padding: var(--space-6) var(--space-4);
+  border: 2px dashed var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+.detailDescription {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
