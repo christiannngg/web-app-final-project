@@ -2,6 +2,8 @@ export { authApi } from "./auth";
 export type { LoginDetails, RegisterDetails, Session, User } from "./auth";
 export { api, request, setAuthHooks } from "./client";
 export type { Credentials } from "./client";
+export { decksApi } from "./decks";
+export type { Deck, DeckInput } from "./decks";
 export { ApiError, friendlyMessage, getErrorMessage, isApiError } from "./errors";
 export type { FieldErrors } from "./errors";
 export { moderationApi } from "./moderation";

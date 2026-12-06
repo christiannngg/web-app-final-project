@@ -16,7 +16,10 @@ const GUEST_ITEMS = [
   { to: "/login", label: "Log in", end: false },
   { to: "/register", label: "Sign up", end: false },
 ];
-const USER_ITEMS = [{ to: "/account", label: "Account", end: false }];
+const USER_ITEMS = [
+  { to: "/decks", label: "Decks", end: false },
+  { to: "/account", label: "Account", end: false },
+];
 const ADMIN_ITEMS = [{ to: "/moderation", label: "Moderation", end: false }];
 
 export function AppShell() {

@@ -6,6 +6,8 @@ import { AppShell } from "./components/layout/AppShell";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { ToastRegion } from "./components/ui/ToastRegion";
 import { Account } from "./pages/Account";
+import { DeckDetail } from "./pages/DeckDetail";
+import { Decks } from "./pages/Decks";
 import { FeedbackDemo } from "./pages/FeedbackDemo";
 import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
@@ -24,6 +26,8 @@ export function AppRoutes() {
           <Route path="register" element={<Register />} />
         </Route>
         <Route element={<RequireAuth />}>
+          <Route path="decks" element={<Decks />} />
+          <Route path="decks/:deckId" element={<DeckDetail />} />
           <Route path="account" element={<Account />} />
           <Route element={<RequireAdmin />}>
             <Route path="moderation" element={<Moderation />} />

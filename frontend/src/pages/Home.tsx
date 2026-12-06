@@ -16,7 +16,8 @@ export function Home() {
       </p>
       {user && (
         <p>
-          You're logged in. <Link to="/account">View your account</Link>
+          You're logged in. <Link to="/decks">Go to your decks</Link> or{" "}
+          <Link to="/account">view your account</Link>.
         </p>
       )}
       {status === "anonymous" && (

@@ -11,7 +11,7 @@ interface Options<Name extends string> {
   submit: (values: Record<Name, string>) => Promise<void>;
 }
 
-/** State shared by the account forms: values, inline errors, focus and submitting. */
+/** State shared by the account and deck forms: values, inline errors, focus and submitting. */
 export function useAuthForm<Name extends string>({
   fields,
   initial,
@@ -24,7 +24,7 @@ export function useAuthForm<Name extends string>({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [failures, setFailures] = useState(0);
-  const inputs = useRef<Partial<Record<Name, HTMLInputElement | null>>>({});
+  const inputs = useRef<Partial<Record<Name, HTMLElement | null>>>({});
   const alert = useRef<HTMLDivElement>(null);
 
   // After a failed attempt, move focus to what needs fixing so screen readers announce it.
@@ -71,7 +71,7 @@ export function useAuthForm<Name extends string>({
       name,
       value: values[name],
       errors: errors[name],
-      ref: (element: HTMLInputElement | null) => {
+      ref: (element: HTMLElement | null) => {
         inputs.current[name] = element;
       },
       onChange: (event: { target: { value: string } }) => {

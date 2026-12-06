@@ -1,0 +1,24 @@
+import { api } from "./client";
+
+export interface Deck {
+  id: number;
+  title: string;
+  description: string;
+  /** ISO 8601, UTC */
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DeckInput {
+  title: string;
+  description: string;
+}
+
+export const decksApi = {
+  list: (signal?: AbortSignal) => api.get<Deck[]>("/decks/", { signal }),
+  /** A 404 means it doesn't exist or isn't yours: the API doesn't say which. */
+  get: (id: number, signal?: AbortSignal) => api.get<Deck>(`/decks/${id}/`, { signal }),
+  create: (input: DeckInput) => api.post<Deck>("/decks/", input),
+  update: (id: number, input: DeckInput) => api.patch<Deck>(`/decks/${id}/`, input),
+  remove: (id: number) => api.delete<void>(`/decks/${id}/`),
+};
