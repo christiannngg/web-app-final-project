@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.decks",
     "apps.study",
     "apps.search",
+    "apps.portability",
 ]
 
 MIDDLEWARE = [
@@ -150,6 +151,22 @@ CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:5173")
 CORS_ALLOW_ALL_ORIGINS = False
 CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS", "http://localhost:5173")
 
+# --- Email (reminders). Prints to the console unless a real backend is configured ------------
+# The address the frontend is served from. Links in emails point here.
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "").strip().rstrip("/") or (
+    CORS_ALLOWED_ORIGINS[0] if CORS_ALLOWED_ORIGINS else "http://localhost:5173"
+)
+EMAIL_BACKEND = os.environ.get(
+    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+).strip()
+DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "flashcards@example.com").strip()
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "").strip()
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587") or 587)
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "").strip()
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_TIMEOUT = 20
+
 # --- HTTPS / security headers (on whenever DEBUG is off) ------------------------------------
 if not DEBUG:
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
@@ -175,6 +192,9 @@ REST_FRAMEWORK = {
         "session": "60/min",  # refresh and logout
         "password": "5/min",  # changing a password, per account
         "review": "120/min",  # study ratings, per account
+        "csv_import": "60/hour",  # previews and imports, per account
+        "csv_export": "60/hour",
+        "unsubscribe": "20/hour",  # reminder unsubscribe links, per address
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }

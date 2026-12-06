@@ -92,6 +92,8 @@ describe("profile settings", () => {
       display_name: "Ana",
       timezone: "Europe/Paris",
       daily_goal: 35,
+      reminder_enabled: false,
+      reminder_hour: 18,
     });
     expect(useAuthStore.getState().user).toEqual(saved);
     expect(saveButton()).toBeDisabled();

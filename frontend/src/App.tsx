@@ -13,8 +13,11 @@ import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
 import { Moderation } from "./pages/Moderation";
 import { NotFound } from "./pages/NotFound";
+import { Import } from "./pages/Import";
+import { Progress } from "./pages/Progress";
 import { Register } from "./pages/Register";
 import { Study } from "./pages/Study";
+import { Unsubscribe } from "./pages/Unsubscribe";
 import { useAuthStore } from "./stores/authStore";
 
 export function AppRoutes() {
@@ -31,11 +34,14 @@ export function AppRoutes() {
           <Route path="decks/:deckId" element={<DeckDetail />} />
           <Route path="decks/:deckId/study" element={<Study />} />
           <Route path="study" element={<Study />} />
+          <Route path="progress" element={<Progress />} />
+          <Route path="import" element={<Import />} />
           <Route path="account" element={<Account />} />
           <Route element={<RequireAdmin />}>
             <Route path="moderation" element={<Moderation />} />
           </Route>
         </Route>
+        <Route path="unsubscribe" element={<Unsubscribe />} />
         <Route path="feedback-demo" element={<FeedbackDemo />} />
         <Route path="*" element={<NotFound />} />
       </Route>

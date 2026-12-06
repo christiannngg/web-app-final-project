@@ -46,6 +46,8 @@ class UserSerializer(serializers.ModelSerializer):
     display_name = serializers.SerializerMethodField()
     timezone = serializers.SerializerMethodField()
     daily_goal = serializers.SerializerMethodField()
+    reminder_enabled = serializers.SerializerMethodField()
+    reminder_hour = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
     avatar_alt = serializers.SerializerMethodField()
 
@@ -58,6 +60,8 @@ class UserSerializer(serializers.ModelSerializer):
             "display_name",
             "timezone",
             "daily_goal",
+            "reminder_enabled",
+            "reminder_hour",
             "avatar_url",
             "avatar_alt",
         )
@@ -71,6 +75,12 @@ class UserSerializer(serializers.ModelSerializer):
 
     def get_daily_goal(self, user) -> int:
         return profile_for(user).daily_goal
+
+    def get_reminder_enabled(self, user) -> bool:
+        return profile_for(user).reminder_enabled
+
+    def get_reminder_hour(self, user) -> int:
+        return profile_for(user).reminder_hour
 
     def get_avatar_url(self, user) -> str | None:
         profile = profile_for(user)
@@ -94,9 +104,18 @@ class ProfileUpdateSerializer(serializers.ModelSerializer):
         min_value=DAILY_GOAL_MIN, max_value=DAILY_GOAL_MAX, required=False
     )
 
+    reminder_enabled = serializers.BooleanField(required=False)
+    reminder_hour = serializers.IntegerField(min_value=0, max_value=23, required=False)
+
     class Meta:
         model = Profile
-        fields = ("display_name", "timezone", "daily_goal")
+        fields = (
+            "display_name",
+            "timezone",
+            "daily_goal",
+            "reminder_enabled",
+            "reminder_hour",
+        )
 
     def validate_display_name(self, value):
         value = " ".join(value.split())  # trims and collapses runs of whitespace

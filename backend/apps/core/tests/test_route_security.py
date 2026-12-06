@@ -12,6 +12,7 @@ PUBLIC = {
     "api/auth/login/",
     "api/auth/refresh/",
     "api/auth/logout/",
+    "api/reminders/unsubscribe/",  # the signed link in a reminder email is the credential
 }
 
 
