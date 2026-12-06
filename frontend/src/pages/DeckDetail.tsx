@@ -8,6 +8,7 @@ import styles from "../components/decks/Decks.module.css";
 import folderStyles from "../components/decks/Folders.module.css";
 import { DeleteDeckDialog } from "../components/decks/DeleteDeckDialog";
 import { Button } from "../components/ui/Button";
+import { LinkButton } from "../components/ui/LinkButton";
 import { Skeleton } from "../components/ui/Skeleton";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useLoad } from "../lib/useLoad";
@@ -77,6 +78,7 @@ function DeckView({ initial, folders }: { initial: Deck; folders: Folder[] }) {
       <div className={styles.header}>
         <h1>{deck.title}</h1>
         <div className={styles.actions}>
+          <LinkButton to={`/decks/${deck.id}/study`}>Study this deck</LinkButton>
           <Button variant="secondary" onClick={() => setDialog("edit")}>
             Edit deck
           </Button>

@@ -49,6 +49,8 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.decks",
+    "apps.study",
+    "apps.search",
 ]
 
 MIDDLEWARE = [
@@ -172,6 +174,7 @@ REST_FRAMEWORK = {
         "register": "10/hour",
         "session": "60/min",  # refresh and logout
         "password": "5/min",  # changing a password, per account
+        "review": "120/min",  # study ratings, per account
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }

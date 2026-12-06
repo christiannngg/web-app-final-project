@@ -1,7 +1,17 @@
-import { useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
-import { decksApi, foldersApi, type Deck, type Folder } from "../api";
+import {
+  DUE_STATUSES,
+  decksApi,
+  foldersApi,
+  studyApi,
+  type Deck,
+  type DueStatus,
+  type Folder,
+  type SearchFilters,
+  type StudySummary,
+} from "../api";
 import { DeckFormModal } from "../components/decks/DeckFormModal";
 import styles from "../components/decks/Decks.module.css";
 import { DeleteDeckDialog } from "../components/decks/DeleteDeckDialog";
@@ -9,9 +19,13 @@ import { DeleteFolderDialog } from "../components/decks/DeleteFolderDialog";
 import { FolderFormModal } from "../components/decks/FolderFormModal";
 import { FolderSidebar } from "../components/decks/FolderSidebar";
 import folderStyles from "../components/decks/Folders.module.css";
+import { SearchBar } from "../components/search/SearchBar";
+import { SearchResults } from "../components/search/SearchResults";
 import { Button } from "../components/ui/Button";
+import { LinkButton } from "../components/ui/LinkButton";
 import { Skeleton } from "../components/ui/Skeleton";
 import { folderPath, type Filter } from "../lib/folderFilter";
+import { studyLine } from "../lib/studyLine";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useLoad } from "../lib/useLoad";
 
@@ -19,8 +33,13 @@ const byName = (a: Folder, b: Folder) =>
   a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id - b.id;
 
 async function loadBoth(signal: AbortSignal) {
-  const [decks, folders] = await Promise.all([decksApi.list(signal), foldersApi.list(signal)]);
-  return { decks, folders };
+  const [decks, folders, summary] = await Promise.all([
+    decksApi.list(signal),
+    foldersApi.list(signal),
+    // Study counts are a bonus: the list still works without them.
+    studyApi.summary(signal).catch(() => null),
+  ]);
+  return { decks, folders, summary };
 }
 
 export function Decks() {
@@ -45,7 +64,11 @@ export function Decks() {
         </>
       )}
       {state && "data" in state && (
-        <DeckList initialDecks={state.data.decks} initialFolders={state.data.folders} />
+        <DeckList
+          initialDecks={state.data.decks}
+          initialFolders={state.data.folders}
+          summary={state.data.summary}
+        />
       )}
     </>
   );
@@ -72,16 +95,20 @@ function readFilter(param: string | null): Filter | "invalid" {
 function DeckList({
   initialDecks,
   initialFolders,
+  summary,
 }: {
   initialDecks: Deck[];
   initialFolders: Folder[];
+  summary: StudySummary | null;
 }) {
   const [decks, setDecks] = useState(initialDecks);
   const [folders, setFolders] = useState(initialFolders);
   const [dialog, setDialog] = useState<Dialog>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const navigate = useNavigate();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const [searchBusy, setSearchBusy] = useState(false);
+
   const requested = readFilter(params.get("folder"));
   const folder =
     typeof requested === "number" ? folders.find((f) => f.id === requested) : undefined;
@@ -97,6 +124,40 @@ function DeckList({
     : decks.filter((d) =>
         filter === "all" ? true : filter === "none" ? d.folder === null : d.folder === filter,
       );
+  // Search words and filters live in the address, next to ?folder=, so they survive a reload.
+  const q = params.get("q") ?? "";
+  const tag = params.get("tag") ?? "";
+  const dueParam = params.get("due") ?? "";
+  const due: DueStatus | "" = DUE_STATUSES.includes(dueParam as DueStatus)
+    ? (dueParam as DueStatus)
+    : "";
+  const searching = q !== "" || tag !== "" || due !== "";
+  const tagNames = useMemo(
+    () => [...new Set(decks.flatMap((d) => d.tags))].sort((a, b) => a.localeCompare(b)),
+    [decks],
+  );
+  const folderParam = filter === "all" ? "" : String(filter);
+  const filters = useMemo<SearchFilters>(
+    () => ({ q, tag, due: due || undefined, folder: folderParam }),
+    [q, tag, due, folderParam],
+  );
+  const changeSearch = useCallback(
+    (changes: { q?: string; tag?: string; due?: DueStatus | "" }) =>
+      setParams(
+        (previous) => {
+          const next = new URLSearchParams(previous);
+          for (const [key, value] of Object.entries(changes)) {
+            if (value) next.set(key, value);
+            else next.delete(key);
+          }
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+  const clearSearch = () => navigate(folderPath("all"), { replace: true });
+
   const title = folder ? folder.name : filter === "none" ? "Unfiled decks" : "Your decks";
   useDocumentTitle(missing ? "Folder not found" : title);
 
@@ -176,11 +237,35 @@ function DeckList({
                     </Button>
                   </>
                 )}
+                {summary && summary.due + summary.new > 0 && (
+                  <LinkButton to="/study" variant="secondary">
+                    Study all due ({summary.due + summary.new})
+                  </LinkButton>
+                )}
                 {(decks.length > 0 || folder) && <Button onClick={newDeck}>New deck</Button>}
               </div>
             </div>
 
-            {shown.length === 0 ? (
+            {decks.length > 0 && (
+              <SearchBar
+                q={q}
+                tag={tag}
+                due={due}
+                tags={tagNames}
+                busy={searchBusy}
+                onChange={changeSearch}
+              />
+            )}
+
+            {searching ? (
+              <SearchResults
+                key={JSON.stringify(filters)}
+                filters={filters}
+                summary={summary}
+                onClear={clearSearch}
+                onBusyChange={setSearchBusy}
+              />
+            ) : shown.length === 0 ? (
               <div className={styles.empty}>
                 {folder ? (
                   <>
@@ -218,8 +303,19 @@ function DeckList({
                         ))}
                       </ul>
                     )}
-                    <p className={styles.count}>{cardCount(deck.card_count)}</p>
+                    <p className={styles.count}>
+                      {cardCount(deck.card_count)}
+                      {studyLine(deck, summary) && <> · {studyLine(deck, summary)}</>}
+                    </p>
                     <div className={styles.actions}>
+                      {deck.card_count > 0 && (
+                        <LinkButton
+                          to={`/decks/${deck.id}/study`}
+                          aria-label={`Study ${deck.title}`}
+                        >
+                          Study
+                        </LinkButton>
+                      )}
                       <Button
                         variant="secondary"
                         aria-label={`Edit ${deck.title}`}

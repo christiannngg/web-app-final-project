@@ -17,6 +17,7 @@ const GUEST_ITEMS = [
   { to: "/register", label: "Sign up", end: false },
 ];
 const USER_ITEMS = [
+  { to: "/study", label: "Study", end: false },
   { to: "/decks", label: "Decks", end: false },
   { to: "/account", label: "Account", end: false },
 ];

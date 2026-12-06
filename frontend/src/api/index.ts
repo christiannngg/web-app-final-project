@@ -14,3 +14,13 @@ export { moderationApi } from "./moderation";
 export type { ModerationSummary } from "./moderation";
 export { profileApi } from "./profile";
 export type { PasswordChange, ProfileChanges } from "./profile";
+export { studyApi } from "./study";
+export type {
+  ReviewInput,
+  ReviewResult,
+  StudyCard,
+  StudyQueue,
+  StudySummary,
+} from "./study";
+export { DUE_STATUSES, searchApi } from "./search";
+export type { CardHit, DueStatus, Page, SearchFilters } from "./search";
