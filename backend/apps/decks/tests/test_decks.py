@@ -51,6 +51,8 @@ def test_create_a_deck(client, user):
         "id",
         "title",
         "description",
+        "folder",
+        "tags",
         "card_count",
         "created_at",
         "updated_at",
@@ -79,7 +81,7 @@ def test_list_shows_only_my_decks_most_recently_changed_first(client, user, othe
 def test_listing_takes_one_query_however_many_decks(client, user, django_assert_num_queries):
     Deck.objects.bulk_create(Deck(owner=user, title=f"Deck {i}") for i in range(10))
 
-    with django_assert_num_queries(1):
+    with django_assert_num_queries(2):  # the decks, then all their tags together
         assert len(client.get(LIST).json()) == 10
 
 

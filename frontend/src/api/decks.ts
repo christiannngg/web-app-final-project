@@ -4,6 +4,10 @@ export interface Deck {
   id: number;
   title: string;
   description: string;
+  /** The folder's id, or null when the deck is unfiled */
+  folder: number | null;
+  /** Names, in alphabetical order */
+  tags: string[];
   card_count: number;
   /** ISO 8601, UTC */
   created_at: string;
@@ -13,6 +17,8 @@ export interface Deck {
 export interface DeckInput {
   title: string;
   description: string;
+  folder: number | null;
+  tags: string[];
 }
 
 export const decksApi = {

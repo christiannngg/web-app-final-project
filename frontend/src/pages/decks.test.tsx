@@ -22,16 +22,23 @@ const ONE = "GET /decks/1/";
 const SAVE = "PATCH /decks/1/";
 const DELETE = "DELETE /decks/1/";
 const CARDS = "GET /decks/1/cards/";
+const FOLDERS = "GET /folders/";
 
 const deck = (over: Partial<Deck> = {}): Deck => ({
   id: 1,
   title: "Biology",
   description: "Cells and tissues",
+  folder: null,
+  tags: [],
   card_count: 0,
   created_at: "2026-12-01T00:00:00Z",
   updated_at: "2026-12-01T00:00:00Z",
   ...over,
 });
+
+/** The API, with the (empty) folder list the pages also ask for. */
+const serve = (routes: Parameters<typeof fakeApi>[0]) =>
+  fakeApi({ [FOLDERS]: () => reply(200, []), ...routes });
 
 function renderAt(path = "/decks") {
   render(
@@ -54,7 +61,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("deck list", () => {
   it("has an empty state that leads to creating a deck", async () => {
-    const api = fakeApi({
+    const api = serve({
       [LIST]: () => reply(200, []),
       [CREATE]: () => reply(201, deck()),
     });
@@ -74,13 +81,15 @@ describe("deck list", () => {
     expect(api.calls.find((c) => c.route === CREATE)?.body).toEqual({
       title: "Biology",
       description: "Cells and tissues",
+      folder: null,
+      tags: [],
     });
     expect(toastMessages()).toContain("Deck created.");
   });
 
   it("shows titles containing markup as plain text", async () => {
     const title = "<script>alert(1)</script>";
-    fakeApi({ [LIST]: () => reply(200, [deck({ title, description: "<img src=x>" })]) });
+    serve({ [LIST]: () => reply(200, [deck({ title, description: "<img src=x>" })]) });
     renderAt();
 
     expect(await screen.findByRole("link", { name: title })).toBeInTheDocument();
@@ -89,7 +98,7 @@ describe("deck list", () => {
   });
 
   it("checks the title before calling the API", async () => {
-    const api = fakeApi({ [LIST]: () => reply(200, [deck()]) });
+    const api = serve({ [LIST]: () => reply(200, [deck()]) });
     const user = renderAt();
 
     await user.click(await screen.findByRole("button", { name: "New deck" }));
@@ -102,7 +111,7 @@ describe("deck list", () => {
 
   it("shows the server's complaint next to the field and keeps what was typed", async () => {
     const taken = "You already have a deck with this title.";
-    fakeApi({
+    serve({
       [LIST]: () => reply(200, [deck()]),
       [CREATE]: () => failure(400, "invalid", { title: [taken] }),
     });
@@ -118,7 +127,7 @@ describe("deck list", () => {
   });
 
   it("edits a deck and returns focus to the button that opened the dialog", async () => {
-    fakeApi({
+    serve({
       [LIST]: () => reply(200, [deck()]),
       [SAVE]: () => reply(200, deck({ title: "Botany" })),
     });
@@ -139,7 +148,7 @@ describe("deck list", () => {
   });
 
   it("deletes only after confirmation", async () => {
-    const api = fakeApi({
+    const api = serve({
       [LIST]: () => reply(200, [deck()]),
       [DELETE]: () => reply(204),
     });
@@ -159,7 +168,7 @@ describe("deck list", () => {
   });
 
   it("keeps the confirmation open and says why when deleting fails", async () => {
-    fakeApi({
+    serve({
       [LIST]: () => reply(200, [deck()]),
       [DELETE]: () => failure(500, "error"),
     });
@@ -173,7 +182,7 @@ describe("deck list", () => {
   });
 
   it("offers a retry when the list can't be loaded", async () => {
-    fakeApi({ [LIST]: [() => failure(500, "error"), () => reply(200, [deck()])] });
+    serve({ [LIST]: [() => failure(500, "error"), () => reply(200, [deck()])] });
     const user = renderAt();
 
     await user.click(await screen.findByRole("button", { name: "Try again" }));
@@ -193,7 +202,7 @@ describe("deck list", () => {
 
 describe("deck page", () => {
   it("shows the deck and returns to the list after deleting it", async () => {
-    fakeApi({
+    serve({
       [ONE]: () => reply(200, deck()),
       [CARDS]: () => reply(200, []),
       [DELETE]: () => reply(204),
@@ -211,7 +220,7 @@ describe("deck page", () => {
   });
 
   it("says page not found for a deck that is missing or someone else's", async () => {
-    fakeApi({ [ONE]: () => failure(404, "not_found") });
+    serve({ [ONE]: () => failure(404, "not_found") });
     renderAt("/decks/1");
 
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
