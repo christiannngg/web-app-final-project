@@ -149,6 +149,15 @@ describe("folder tree", () => {
     expect(api.calls.find((c) => c.route === NEW_DECK)?.body).toMatchObject({ folder: 8 });
   });
 
+  it("offers a deck in the new folder even when there are no decks at all", async () => {
+    fakeApi({ [DECKS]: () => reply(200, []), [FOLDERS]: () => reply(200, [WORK]) });
+    renderAt("/decks?folder=8");
+
+    expect(await screen.findByText(/This folder is empty\. Add a deck/)).toBeInTheDocument();
+    expect(button("Create a deck in this folder")).toBeInTheDocument();
+    expect(screen.queryByText(/You don't have any decks yet/)).not.toBeInTheDocument();
+  });
+
   it("says so when the folder isn't there, without asking the API about it", async () => {
     fakeApi({ [DECKS]: () => reply(200, DECK_LIST), [FOLDERS]: () => reply(200, [SCHOOL]) });
     renderAt("/decks?folder=99");
