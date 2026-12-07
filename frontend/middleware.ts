@@ -10,6 +10,19 @@ import { ipAddress, next, rewrite } from "@vercel/functions";
 
 const API_ORIGIN = "https://web-app-final-project-production.up.railway.app";
 
+/** The same headers vercel.json adds to every page; responses built here don't get those. */
+export const SECURITY_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests",
+  "Permissions-Policy":
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+
 export const config = { matcher: ["/api/(.*)", "/s/:slug"] };
 
 const SHARE_PATH = /^\/s\/([A-Za-z0-9_-]{8,64})\/?$/;
@@ -91,7 +104,11 @@ async function previewPage(request: Request, slug: string): Promise<Response> {
       .replace("</head>", `${tags}</head>`);
 
     return new Response(html, {
-      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+      headers: {
+        ...SECURITY_HEADERS,
+        "content-type": "text/html; charset=utf-8",
+        "cache-control": "no-store",
+      },
     });
   } catch {
     return next();

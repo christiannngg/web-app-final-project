@@ -1,0 +1,2537 @@
+openapi: 3.0.3
+info:
+  title: AI Flashcards API
+  version: 1.0.0
+  description: 'Django REST API behind the AI Flashcards app. Sign in with POST /api/auth/login/
+    and send the returned access token as `Authorization: Bearer <token>`. Errors
+    share one shape: `{"error": {"status", "code", "message", "fields"}}`.'
+paths:
+  /api/ai/cards/:
+    post:
+      operationId: ai_cards_create
+      description: Nothing is saved. Counts against a per-minute limit and a daily
+        quota.
+      summary: Suggest cards from pasted notes
+      tags:
+      - AI
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateCardsRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Suggestions'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '502':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '504':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/ai/status/:
+    get:
+      operationId: ai_status_retrieve
+      description: 'What the form needs before the first request: limits, and whether
+        the AI is set up.'
+      summary: Is the AI set up, and what are the limits?
+      tags:
+      - AI
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AiStatus'
+          description: ''
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: Returns an access token and sets the refresh cookie (HttpOnly,
+        SameSite=Strict).
+      summary: Sign in
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      description: 'Always succeeds: ends the cookie''s session, if there is one,
+        and drops the cookie.'
+      summary: Sign out and revoke the refresh token
+      tags:
+      - Account
+      responses:
+        '204':
+          description: No response body
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/auth/refresh/:
+    post:
+      operationId: auth_refresh_create
+      description: 204 when nobody is signed in. Refresh tokens are single-use.
+      summary: Swap the refresh cookie for a new access token
+      tags:
+      - Account
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '204':
+          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/auth/register/:
+    post:
+      operationId: auth_register_create
+      description: Base for the public endpoints that issue or consume the refresh
+        cookie.
+      summary: Create an account and sign in
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/decks/:
+    get:
+      operationId: decks_list
+      description: |-
+        The caller's own decks.
+
+        The queryset is limited to `request.user`, so anyone else's deck is a 404 (admins included):
+        the API never confirms that it exists. IsOwner is a second check on top of that.
+      tags:
+      - decks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Deck'
+          description: ''
+    post:
+      operationId: decks_create
+      description: |-
+        The caller's own decks.
+
+        The queryset is limited to `request.user`, so anyone else's deck is a 404 (admins included):
+        the API never confirms that it exists. IsOwner is a second check on top of that.
+      tags:
+      - decks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeckRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deck'
+          description: ''
+  /api/decks/{deck_pk}/cards/:
+    get:
+      operationId: decks_cards_list
+      summary: Cards in a deck, in order
+      parameters:
+      - in: path
+        name: deck_pk
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Cards
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Card'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    post:
+      operationId: decks_cards_create
+      summary: Add a card
+      parameters:
+      - in: path
+        name: deck_pk
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/decks/{deck_pk}/cards/{id}/:
+    patch:
+      operationId: decks_cards_partial_update
+      summary: Edit a card
+      parameters:
+      - in: path
+        name: deck_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCardRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    delete:
+      operationId: decks_cards_destroy
+      summary: Delete a card
+      parameters:
+      - in: path
+        name: deck_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Cards
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/decks/{deck_pk}/cards/bulk/:
+    post:
+      operationId: decks_cards_bulk_create
+      summary: Add many cards at once
+      parameters:
+      - in: path
+        name: deck_pk
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkCardsRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Card'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/decks/{deck_pk}/cards/order/:
+    put:
+      operationId: decks_cards_order_update
+      description: Takes every card id in the new order.
+      summary: Set the order of every card in the deck
+      parameters:
+      - in: path
+        name: deck_pk
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardOrderRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/decks/{id}/:
+    get:
+      operationId: decks_retrieve
+      description: |-
+        The caller's own decks.
+
+        The queryset is limited to `request.user`, so anyone else's deck is a 404 (admins included):
+        the API never confirms that it exists. IsOwner is a second check on top of that.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - decks
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deck'
+          description: ''
+    patch:
+      operationId: decks_partial_update
+      description: |-
+        The caller's own decks.
+
+        The queryset is limited to `request.user`, so anyone else's deck is a 404 (admins included):
+        the API never confirms that it exists. IsOwner is a second check on top of that.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - decks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDeckRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deck'
+          description: ''
+    delete:
+      operationId: decks_destroy
+      description: |-
+        The caller's own decks.
+
+        The queryset is limited to `request.user`, so anyone else's deck is a 404 (admins included):
+        the API never confirms that it exists. IsOwner is a second check on top of that.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - decks
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/decks/{id}/share/:
+    post:
+      operationId: decks_share_create
+      description: POST makes the deck public and returns it with its link; DELETE
+        revokes the link.
+      summary: Make a deck public and get its link
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Sharing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deck'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    delete:
+      operationId: decks_share_destroy
+      description: POST makes the deck public and returns it with its link; DELETE
+        revokes the link.
+      summary: Stop sharing (the old link never works again)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Sharing
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Deck'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/decks/shared/{slug}/:
+    get:
+      operationId: decks_shared_retrieve
+      description: Only an allowlist of fields. Unknown, private, revoked and locked
+        decks are all 404.
+      summary: A public deck, read-only, no login needed
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - Sharing
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicDeck'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/decks/shared/{slug}/clone/:
+    post:
+      operationId: decks_shared_clone_create
+      description: 'Cards only, never review history. A second clone returns your
+        existing copy with `already_cloned: true`.'
+      summary: Copy a public deck into your library
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - Sharing
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cloned'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlreadyCloned'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/decks/shared/{slug}/report/:
+    post:
+      operationId: decks_shared_report_create
+      summary: Report a public deck
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - Sharing
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewReportRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reported'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/export/decks/:
+    get:
+      operationId: export_decks_retrieve
+      description: 'The caller''s own decks as a CSV file: one deck with `?deck=<id>`,
+        otherwise all of them.'
+      summary: Download decks as CSV
+      parameters:
+      - in: query
+        name: deck
+        schema:
+          type: integer
+        description: One deck; omit for all.
+      tags:
+      - CSV
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/folders/:
+    get:
+      operationId: folders_list
+      description: The caller's own folders. Deleting one leaves its decks in place,
+        as "Unfiled".
+      tags:
+      - folders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Folder'
+          description: ''
+    post:
+      operationId: folders_create
+      description: The caller's own folders. Deleting one leaves its decks in place,
+        as "Unfiled".
+      tags:
+      - folders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FolderRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+          description: ''
+  /api/folders/{id}/:
+    get:
+      operationId: folders_retrieve
+      description: The caller's own folders. Deleting one leaves its decks in place,
+        as "Unfiled".
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - folders
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+          description: ''
+    patch:
+      operationId: folders_partial_update
+      description: The caller's own folders. Deleting one leaves its decks in place,
+        as "Unfiled".
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - folders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFolderRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Folder'
+          description: ''
+    delete:
+      operationId: folders_destroy
+      description: The caller's own folders. Deleting one leaves its decks in place,
+        as "Unfiled".
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - folders
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/health/:
+    get:
+      operationId: health_retrieve
+      description: Liveness + DB check for the host's health probe. Exposes no internal
+        details.
+      summary: Health check
+      tags:
+      - System
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+          description: ''
+  /api/import/decks/:
+    post:
+      operationId: import_decks_create
+      description: Checks an uploaded CSV, and saves it when `commit` is true. Always
+        the same report.
+      summary: Import a CSV (one transaction)
+      tags:
+      - CSV
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CsvUploadCommitRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReport'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/import/decks/preview/:
+    post:
+      operationId: import_decks_preview_create
+      description: Checks an uploaded CSV, and saves it when `commit` is true. Always
+        the same report.
+      summary: Check a CSV and show what would be imported
+      tags:
+      - CSV
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CsvUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportReport'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/me/:
+    get:
+      operationId: me_retrieve
+      description: The signed-in user and their settings. Email is the login, so it
+        can't be changed here.
+      summary: The signed-in user
+      tags:
+      - Account
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+    patch:
+      operationId: me_partial_update
+      description: Email and role cannot be changed here.
+      summary: Change display name, timezone, daily goal or reminder settings
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileChangesRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeUpdated'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/me/avatar/:
+    get:
+      operationId: me_avatar_retrieve
+      description: 'The caller''s own picture. Only the owner can see it: other people''s
+        are not served yet.'
+      summary: Your profile picture
+      tags:
+      - Account
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    put:
+      operationId: me_avatar_update
+      description: 'The caller''s own picture. Only the owner can see it: other people''s
+        are not served yet.'
+      summary: Upload a profile picture (JPEG, PNG or WebP, up to 2 MB)
+      tags:
+      - Account
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AvatarUploadRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AvatarSaved'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+    delete:
+      operationId: me_avatar_destroy
+      description: 'The caller''s own picture. Only the owner can see it: other people''s
+        are not served yet.'
+      summary: Remove your profile picture
+      tags:
+      - Account
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/me/password/:
+    post:
+      operationId: me_password_create
+      description: Signs every other device out and returns a fresh session for this
+        one.
+      summary: Change your password
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/moderation/reports/:
+    get:
+      operationId: moderation_reports_retrieve
+      description: Open reports, oldest first. `?status=resolved` or `?status=all`
+        shows the rest.
+      summary: The report queue (admins only)
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - all
+          - open
+          - resolved
+      tags:
+      - Moderation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportList'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/moderation/reports/{id}/:
+    get:
+      operationId: moderation_report_detail
+      summary: One report with the deck's cards (admins only)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Moderation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportRow'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/moderation/reports/{id}/dismiss/:
+    post:
+      operationId: moderation_reports_dismiss_create
+      summary: Dismiss a report (admins only)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Moderation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportRow'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/moderation/reports/{id}/restore/:
+    post:
+      operationId: moderation_reports_restore_create
+      description: Lets the owner share the deck again. The deck stays private until
+        they choose to.
+      summary: Let the owner share the deck again (admins only)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Moderation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportRow'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/moderation/reports/{id}/unpublish/:
+    post:
+      operationId: moderation_reports_unpublish_create
+      description: The note is required and shown to the owner, who is also emailed.
+      summary: Unpublish the deck and lock sharing (admins only)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Moderation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequiredNoteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportRow'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/moderation/summary/:
+    get:
+      operationId: moderation_summary_retrieve
+      description: Admins only. The moderation queue (Sprint 6) will grow from here.
+      summary: Account totals (admins only)
+      tags:
+      - Moderation
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationSummary'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/notices/:
+    get:
+      operationId: notices_list
+      summary: Your unread notices
+      tags:
+      - Notices
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notice'
+          description: ''
+  /api/notices/{id}/dismiss/:
+    post:
+      operationId: notices_dismiss_create
+      summary: Dismiss a notice
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Notices
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/reminders/unsubscribe/:
+    post:
+      operationId: reminders_unsubscribe_create
+      description: The signed token is the credential; no login. POST only, so mail
+        scanners cannot unsubscribe anyone.
+      summary: Turn reminders off from the link in an email
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnsubscribeRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unsubscribed'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/search/cards/:
+    get:
+      operationId: search_cards_retrieve
+      summary: Search and filter cards
+      parameters:
+      - in: query
+        name: deck
+        schema:
+          type: integer
+      - in: query
+        name: due
+        schema:
+          type: string
+          enum:
+          - due
+          - later
+          - new
+      - in: query
+        name: folder
+        schema:
+          type: string
+        description: A folder id, or `none`.
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: tag
+        schema:
+          type: string
+      tags:
+      - Search
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardsPage'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/search/decks/:
+    get:
+      operationId: search_decks_retrieve
+      summary: Search and filter decks
+      parameters:
+      - in: query
+        name: due
+        schema:
+          type: string
+          enum:
+          - due
+          - later
+          - new
+      - in: query
+        name: folder
+        schema:
+          type: string
+        description: A folder id, or `none`.
+      - in: query
+        name: page
+        schema:
+          type: integer
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+      - in: query
+        name: tag
+        schema:
+          type: string
+      tags:
+      - Search
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecksPage'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/study/due/:
+    get:
+      operationId: study_due_retrieve
+      description: The cards to study now. Only the caller's own cards are ever included.
+      summary: 'Today''s queue: due cards, then new ones'
+      parameters:
+      - in: query
+        name: deck
+        schema:
+          type: integer
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      tags:
+      - Study
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Queue'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/study/review/:
+    post:
+      operationId: study_review_create
+      description: Send a fresh `client_id` per answer; repeating it never schedules
+        twice.
+      summary: Record one answer and schedule the card (SM-2)
+      tags:
+      - Study
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/study/stats/:
+    get:
+      operationId: study_stats_retrieve
+      description: Streaks, accuracy and the other numbers behind the progress dashboard.
+        Own reviews only.
+      summary: Streaks, accuracy and the reviews-per-day chart
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+        description: 7 to 365; default 30.
+      tags:
+      - Study
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stats'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+          description: ''
+  /api/study/summary/:
+    get:
+      operationId: study_summary_retrieve
+      description: How much there is to study, in total and per deck (for the buttons
+        on the deck list).
+      summary: Counts due and new, per deck
+      tags:
+      - Study
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudySummary'
+          description: ''
+components:
+  schemas:
+    AiStatus:
+      type: object
+      properties:
+        available:
+          type: boolean
+        daily_quota:
+          type: integer
+        remaining_today:
+          type: integer
+        max_input_chars:
+          type: integer
+        min_input_chars:
+          type: integer
+        max_cards:
+          type: integer
+      required:
+      - available
+      - daily_quota
+      - max_cards
+      - max_input_chars
+      - min_input_chars
+      - remaining_today
+    AlreadyCloned:
+      type: object
+      properties:
+        already_cloned:
+          type: boolean
+      required:
+      - already_cloned
+    AvatarSaved:
+      type: object
+      properties:
+        avatar_url:
+          type: string
+      required:
+      - avatar_url
+    AvatarUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+    BulkCardsRequest:
+      type: object
+      description: 'Many cards at once: all of them are saved, or none.'
+      properties:
+        cards:
+          type: array
+          items: {}
+          maxItems: 500
+      required:
+      - cards
+    Card:
+      type: object
+      description: The deck comes from the address and the position from the server,
+        never from the body.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        front:
+          type: string
+          maxLength: 1000
+        back:
+          type: string
+          maxLength: 1000
+        hint:
+          type: string
+          maxLength: 200
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - back
+      - created_at
+      - front
+      - id
+      - updated_at
+    CardOrderRequest:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
+          maxItems: 500
+      required:
+      - ids
+    CardRequest:
+      type: object
+      description: The deck comes from the address and the position from the server,
+        never from the body.
+      properties:
+        front:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        back:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        hint:
+          type: string
+          maxLength: 200
+      required:
+      - back
+      - front
+    CardsPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        results:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - count
+      - page
+      - page_size
+      - results
+    Cloned:
+      type: object
+      properties:
+        already_cloned:
+          type: boolean
+      required:
+      - already_cloned
+    CsvUploadCommitRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+    CsvUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+    Deck:
+      type: object
+      description: Explicit allowlist. The owner is always the caller, so it is neither
+        read nor written.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        folder:
+          type: integer
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 30
+        card_count:
+          type: integer
+          readOnly: true
+        is_public:
+          type: boolean
+          readOnly: true
+        share_slug:
+          type: string
+          readOnly: true
+          nullable: true
+        sharing_locked:
+          type: boolean
+          readOnly: true
+        sharing_note:
+          type: string
+          readOnly: true
+        attribution:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attribution
+      - card_count
+      - created_at
+      - id
+      - is_public
+      - share_slug
+      - sharing_locked
+      - sharing_note
+      - title
+      - updated_at
+    DeckRequest:
+      type: object
+      description: Explicit allowlist. The owner is always the caller, so it is neither
+        read nor written.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        folder:
+          type: integer
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 30
+      required:
+      - title
+    DecksPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        page_size:
+          type: integer
+        results:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - count
+      - page
+      - page_size
+      - results
+    Error:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      required:
+      - error
+    ErrorBody:
+      type: object
+      properties:
+        status:
+          type: integer
+        code:
+          type: string
+          description: Stable, machine-readable, e.g. `validation_error`.
+        message:
+          type: string
+          description: A plain sentence that is safe to show to a person.
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+      required:
+      - code
+      - message
+      - status
+    Folder:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 50
+        deck_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - deck_count
+      - id
+      - name
+    FolderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+      required:
+      - name
+    GenerateCardsRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+          minLength: 1
+        count:
+          type: integer
+      required:
+      - count
+      - notes
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+      - status
+    ImportReport:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          description: False when the file has problems; nothing is saved then.
+        committed:
+          type: boolean
+        totals:
+          type: object
+          additionalProperties: {}
+        decks:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        warnings:
+          type: array
+          items:
+            type: string
+        errors:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          description: Row and column of each problem.
+      required:
+      - committed
+      - decks
+      - errors
+      - ok
+      - totals
+      - warnings
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    Me:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+      required:
+      - email
+      - id
+    MeUpdated:
+      type: object
+      properties:
+        id:
+          type: integer
+      required:
+      - id
+    ModerationSummary:
+      type: object
+      properties:
+        users:
+          type: integer
+        admins:
+          type: integer
+      required:
+      - admins
+      - users
+    NewReportRequest:
+      type: object
+      properties:
+        reason:
+          $ref: '#/components/schemas/ReasonEnum'
+        details:
+          type: string
+          minLength: 1
+      required:
+      - reason
+    NoteRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          minLength: 1
+          description: Shown to the deck's owner.
+    Notice:
+      type: object
+      properties:
+        id:
+          type: integer
+        kind:
+          type: string
+        message:
+          type: string
+        deck:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - created_at
+      - deck
+      - id
+      - kind
+      - message
+    PasswordChangeRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+        new_password:
+          type: string
+          minLength: 1
+      required:
+      - current_password
+      - new_password
+    PatchedCardRequest:
+      type: object
+      description: The deck comes from the address and the position from the server,
+        never from the body.
+      properties:
+        front:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        back:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        hint:
+          type: string
+          maxLength: 200
+    PatchedDeckRequest:
+      type: object
+      description: Explicit allowlist. The owner is always the caller, so it is neither
+        read nor written.
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+        folder:
+          type: integer
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 30
+    PatchedFolderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+    PatchedProfileChangesRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+          minLength: 1
+        timezone:
+          type: string
+          minLength: 1
+        daily_goal:
+          type: integer
+        reminder_enabled:
+          type: boolean
+        reminder_hour:
+          type: integer
+    PublicCard:
+      type: object
+      properties:
+        front:
+          type: string
+        back:
+          type: string
+        hint:
+          type: string
+      required:
+      - back
+      - front
+      - hint
+    PublicDeck:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        author:
+          type: string
+          description: A display name, or "A learner". Never an email.
+        card_count:
+          type: integer
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicCard'
+        updated_at:
+          type: string
+          format: date-time
+        viewer:
+          $ref: '#/components/schemas/Viewer'
+      required:
+      - author
+      - card_count
+      - cards
+      - description
+      - tags
+      - title
+      - updated_at
+      - viewer
+    Queue:
+      type: object
+      properties:
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudyCard'
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+        next_due_at:
+          type: string
+          format: date-time
+          nullable: true
+        timezone:
+          type: string
+      required:
+      - cards
+      - counts
+      - next_due_at
+      - timezone
+    ReasonEnum:
+      enum:
+      - spam
+      - inappropriate
+      - copyright
+      - wrong
+      - other
+      type: string
+      description: |-
+        * `spam` - spam
+        * `inappropriate` - inappropriate
+        * `copyright` - copyright
+        * `wrong` - wrong
+        * `other` - other
+    RegisterRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+        timezone:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    ReportDeck:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        owner:
+          type: string
+        is_public:
+          type: boolean
+        sharing_locked:
+          type: boolean
+        card_count:
+          type: integer
+          nullable: true
+      required:
+      - card_count
+      - id
+      - is_public
+      - owner
+      - sharing_locked
+      - title
+    ReportList:
+      type: object
+      properties:
+        total:
+          type: integer
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportRow'
+      required:
+      - reports
+      - total
+    ReportRow:
+      type: object
+      properties:
+        id:
+          type: integer
+        reason:
+          type: string
+        reason_label:
+          type: string
+        details:
+          type: string
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        created_at:
+          type: string
+          format: date-time
+        reporter:
+          type: string
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        resolved_by:
+          type: string
+          nullable: true
+        resolution_note:
+          type: string
+        deck:
+          $ref: '#/components/schemas/ReportDeck'
+      required:
+      - created_at
+      - deck
+      - details
+      - id
+      - reason
+      - reason_label
+      - reporter
+      - resolution_note
+      - resolved_at
+      - resolved_by
+      - status
+    Reported:
+      type: object
+      properties:
+        id:
+          type: integer
+      required:
+      - id
+    RequiredNoteRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          minLength: 1
+          description: Why. The owner sees this.
+      required:
+      - note
+    ReviewRequest:
+      type: object
+      description: 'One answer: which card, how well it was known, and the browser''s
+        id for this answer.'
+      properties:
+        card:
+          type: integer
+          minimum: 1
+        quality:
+          type: integer
+          maximum: 5
+          minimum: 0
+        client_id:
+          type: string
+          format: uuid
+      required:
+      - card
+      - client_id
+      - quality
+    ReviewResult:
+      type: object
+      properties:
+        card:
+          type: integer
+        quality:
+          type: integer
+        ease:
+          type: number
+          format: double
+        interval_days:
+          type: integer
+        repetitions:
+          type: integer
+        due_at:
+          type: string
+          format: date-time
+        replayed:
+          type: boolean
+      required:
+      - card
+      - due_at
+      - ease
+      - interval_days
+      - quality
+      - repetitions
+      - replayed
+    Session:
+      type: object
+      properties:
+        access:
+          type: string
+          description: Short-lived access token. The refresh token travels only in
+            a cookie.
+        user:
+          $ref: '#/components/schemas/SessionUser'
+      required:
+      - access
+      - user
+    SessionUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        is_staff:
+          type: boolean
+      required:
+      - email
+      - id
+      - is_staff
+    Stats:
+      type: object
+      properties:
+        timezone:
+          type: string
+        today:
+          type: string
+          format: date
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatsDay'
+        window:
+          type: object
+          additionalProperties: {}
+        all_time:
+          type: object
+          additionalProperties: {}
+        streak:
+          type: object
+          additionalProperties: {}
+        maturity:
+          type: object
+          additionalProperties:
+            type: integer
+        goal:
+          type: object
+          additionalProperties: {}
+        has_reviews:
+          type: boolean
+      required:
+      - all_time
+      - days
+      - goal
+      - has_reviews
+      - maturity
+      - streak
+      - timezone
+      - today
+      - window
+    StatsDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        reviews:
+          type: integer
+        correct:
+          type: integer
+      required:
+      - correct
+      - date
+      - reviews
+    StatusEnum:
+      enum:
+      - open
+      - dismissed
+      - actioned
+      type: string
+      description: |-
+        * `open` - open
+        * `dismissed` - dismissed
+        * `actioned` - actioned
+    StudyCard:
+      type: object
+      properties:
+        id:
+          type: integer
+        deck:
+          type: integer
+        deck_title:
+          type: string
+        front:
+          type: string
+        back:
+          type: string
+        hint:
+          type: string
+        is_new:
+          type: boolean
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - back
+      - deck
+      - deck_title
+      - due_at
+      - front
+      - hint
+      - id
+      - is_new
+    StudySummary:
+      type: object
+      properties:
+        due:
+          type: integer
+        new:
+          type: integer
+        decks:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - decks
+      - due
+      - new
+    Suggestion:
+      type: object
+      properties:
+        front:
+          type: string
+        back:
+          type: string
+        hint:
+          type: string
+      required:
+      - back
+      - front
+      - hint
+    Suggestions:
+      type: object
+      properties:
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Suggestion'
+        remaining_today:
+          type: integer
+        daily_quota:
+          type: integer
+      required:
+      - cards
+      - daily_quota
+      - remaining_today
+    UnsubscribeRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+      required:
+      - token
+    Unsubscribed:
+      type: object
+      properties:
+        unsubscribed:
+          type: boolean
+      required:
+      - unsubscribed
+    Viewer:
+      type: object
+      properties:
+        signed_in:
+          type: boolean
+        is_owner:
+          type: boolean
+        clone_id:
+          type: integer
+          nullable: true
+      required:
+      - clone_id
+      - is_owner
+      - signed_in
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

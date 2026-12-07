@@ -26,3 +26,6 @@ npm-debug.log*
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Database backups hold user data
+backups/

@@ -108,42 +108,45 @@ function Queue({
   }
   return (
     <>
-      <table className={styles.table}>
-        <caption>
-          {plural(total, "report")}
-          {total > rows.length ? `, showing the first ${rows.length}` : ""}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">Deck</th>
-            <th scope="col">Reason</th>
-            <th scope="col">Reported</th>
-            <th scope="col">Status</th>
-            <th scope="col">
-              <span className="visually-hidden">Action</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <th scope="row">{r.deck.title}</th>
-              <td>{r.reason_label}</td>
-              <td>{new Date(r.created_at).toLocaleDateString()}</td>
-              <td>{statusText(r.status)}</td>
-              <td>
-                <Button
-                  variant="secondary"
-                  aria-label={`Review report on ${r.deck.title}`}
-                  onClick={() => onSelect(r.id)}
-                >
-                  Review
-                </Button>
-              </td>
+      {/* On a phone the table scrolls inside its own box, so the page never scrolls sideways. */}
+      <div className={styles.tableWrap} role="region" aria-label="Reports table" tabIndex={0}>
+        <table className={styles.table}>
+          <caption>
+            {plural(total, "report")}
+            {total > rows.length ? `, showing the first ${rows.length}` : ""}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Deck</th>
+              <th scope="col">Reason</th>
+              <th scope="col">Reported</th>
+              <th scope="col">Status</th>
+              <th scope="col">
+                <span className="visually-hidden">Action</span>
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <th scope="row">{r.deck.title}</th>
+                <td>{r.reason_label}</td>
+                <td>{new Date(r.created_at).toLocaleDateString()}</td>
+                <td>{statusText(r.status)}</td>
+                <td>
+                  <Button
+                    variant="secondary"
+                    aria-label={`Review report on ${r.deck.title}`}
+                    onClick={() => onSelect(r.id)}
+                  >
+                    Review
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {selected !== null && (
         <ReportPanel
           key={selected}

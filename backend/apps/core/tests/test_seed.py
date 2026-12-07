@@ -163,3 +163,26 @@ def test_the_demo_user_can_log_in_and_sees_only_its_own_decks(client):
     other = APIClient()
     other.force_authenticate(User.objects.get(email="other@example.com"))
     assert other.get("/api/decks/").json() == []
+
+
+def test_share_publishes_the_first_deck_once_and_the_public_page_works():
+    out = io.StringIO()
+    call_command("seed", "--share", stdout=out)
+    deck = Deck.objects.filter(is_public=True).get()
+    slug = deck.share_slug
+    assert f"/s/{slug}" in out.getvalue()
+
+    call_command("seed", "--share", stdout=io.StringIO())  # again: the same link, nothing new
+    assert Deck.objects.filter(is_public=True).count() == 1
+    assert Deck.objects.get(pk=deck.pk).share_slug == slug
+
+    from rest_framework.test import APIClient
+
+    page = APIClient().get(f"/api/decks/shared/{slug}/")  # no login
+    assert page.status_code == 200 and page.json()["card_count"] > 0
+    assert "demo@example.com" not in page.content.decode()
+
+
+def test_without_share_nothing_is_published():
+    call_command("seed", stdout=io.StringIO())
+    assert not Deck.objects.filter(is_public=True).exists()

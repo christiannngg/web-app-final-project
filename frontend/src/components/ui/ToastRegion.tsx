@@ -7,7 +7,7 @@ export function ToastRegion() {
   const dismiss = useToastStore((s) => s.dismiss);
 
   return (
-    <div className={styles.region} aria-label="Notifications">
+    <div className={styles.region} role="region" aria-label="Notifications">
       {toasts.map((t) => (
         <div
           key={t.id}

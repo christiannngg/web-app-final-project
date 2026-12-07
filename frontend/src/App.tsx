@@ -9,7 +9,6 @@ import { Account } from "./pages/Account";
 import { DeckDetail } from "./pages/DeckDetail";
 import { Decks } from "./pages/Decks";
 import { Generate } from "./pages/Generate";
-import { FeedbackDemo } from "./pages/FeedbackDemo";
 import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
 import { Moderation } from "./pages/Moderation";
@@ -46,7 +45,6 @@ export function AppRoutes() {
         </Route>
         <Route path="s/:slug" element={<PublicDeck />} />
         <Route path="unsubscribe" element={<Unsubscribe />} />
-        <Route path="feedback-demo" element={<FeedbackDemo />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

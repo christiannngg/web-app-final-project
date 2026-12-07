@@ -19,6 +19,11 @@ SESSION_CLAIM = "sid"
 # Two requests can arrive with the same token by accident (a browser that can't coordinate its
 # tabs, a retried request). A replay this soon is refused but doesn't end the session.
 REUSE_GRACE = timedelta(seconds=30)
+# Shorter still: a token used this recently is assumed to be a retry whose answer never arrived
+# (a page reloaded mid-refresh, a dropped connection), so the same session gets a fresh token.
+# The cost is that a stolen token replayed within these seconds also works once; the owner's next
+# refresh then lands on a used token and the session ends the usual way.
+RETRY_LEEWAY = timedelta(seconds=5)
 
 
 class TokenAlreadyUsed(TokenError):
@@ -52,14 +57,41 @@ def revoke_session(claims: dict) -> None:
     session_id = claims.get(SESSION_CLAIM)
     if not session_id:
         return  # issued before tokens had session ids
-    usable = OutstandingToken.objects.filter(
+    for row in usable_tokens(claims):
+        BlacklistedToken.objects.get_or_create(token=row)
+
+
+def usable_tokens(claims: dict):
+    """Refresh tokens that could still be used by the session these claims belong to."""
+    session_id = claims.get(SESSION_CLAIM)
+    if not session_id:
+        return []
+    rows = OutstandingToken.objects.filter(
         user_id=claims.get(api_settings.USER_ID_CLAIM),
         blacklistedtoken__isnull=True,
         expires_at__gt=aware_utcnow(),
     )
-    for row in usable:
-        if SessionToken(row.token, verify=False).get(SESSION_CLAIM) == session_id:
-            BlacklistedToken.objects.get_or_create(token=row)
+    return [
+        row
+        for row in rows
+        if SessionToken(row.token, verify=False).get(SESSION_CLAIM) == session_id
+    ]
+
+
+def is_recent_retry(claims: dict) -> bool:
+    """True if this (already used) token was used only moments ago and its session lives on.
+
+    A logout or a revoked session blacklists every token of the session, so none is left usable
+    and the leeway can never bring a finished session back.
+    """
+    used_at = (
+        BlacklistedToken.objects.filter(token__jti=claims[api_settings.JTI_CLAIM])
+        .values_list("blacklisted_at", flat=True)
+        .first()
+    )
+    if used_at is None or aware_utcnow() - used_at >= RETRY_LEEWAY:
+        return False
+    return bool(usable_tokens(claims))
 
 
 def end_session_if_replayed(claims: dict) -> bool:

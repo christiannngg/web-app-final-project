@@ -10,6 +10,7 @@ dependencies = [
     "django-cors-headers>=4.9.0",
     "djangorestframework>=3.18.3",
     "djangorestframework-simplejwt>=5.5.1",
+    "drf-spectacular>=0.28",
     "gunicorn>=27.0.1",
     "pillow>=12.0.0",
     "psycopg[binary]>=3.3.9",
@@ -25,6 +26,10 @@ extend-exclude = ["migrations"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+# API descriptions are prose; keeping each on one line reads better than wrapping it.
+"apps/core/api_docs.py" = ["E501"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"

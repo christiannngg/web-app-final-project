@@ -7,7 +7,7 @@ from rest_framework.test import APIClient
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken
 from rest_framework_simplejwt.tokens import AccessToken
 
-from apps.accounts.tokens import REUSE_GRACE, SessionToken
+from apps.accounts.tokens import RETRY_LEEWAY, REUSE_GRACE, SessionToken
 from conftest import BROWSER_HEADERS, PASSWORD
 
 pytestmark = pytest.mark.django_db
@@ -55,6 +55,10 @@ def with_longer_life(token: str) -> str:
 
 def signed_by_someone_else(token: str) -> str:
     return jwt.encode(claims(token), "not-the-server-key-" * 3, algorithm="HS256")
+
+
+def let_the_retry_leeway_pass():
+    BlacklistedToken.objects.update(blacklisted_at=F("blacklisted_at") - RETRY_LEEWAY)
 
 
 def let_the_grace_period_pass():
@@ -167,6 +171,7 @@ def test_a_used_refresh_token_is_rejected_without_clearing_the_cookie(session):
     old = login.cookies[COOKIE].value
     current = browser.post(REFRESH).cookies[COOKIE].value
 
+    let_the_retry_leeway_pass()
     browser.cookies[COOKIE] = old
     res = browser.post(REFRESH)
 
@@ -176,6 +181,32 @@ def test_a_used_refresh_token_is_rejected_without_clearing_the_cookie(session):
     assert COOKIE not in res.cookies
     browser.cookies[COOKIE] = current
     assert browser.post(REFRESH).status_code == 200
+
+
+def test_a_refresh_whose_answer_was_lost_can_be_repeated_right_away(session, user):
+    """A page reloaded mid-refresh keeps the old cookie; the retry must not log the user out."""
+    browser, login = session
+    old = login.cookies[COOKIE].value
+    browser.post(REFRESH)  # the browser never saw this answer
+
+    browser.cookies[COOKIE] = old
+    res = browser.post(REFRESH)
+
+    assert res.status_code == 200
+    assert res.data["user"]["id"] == user.id
+    assert claims(res.cookies[COOKIE].value)["sid"] == claims(old)["sid"]  # same session
+    assert bearer(res.data["access"]).get(ME).status_code == 200
+    assert browser.post(REFRESH).status_code == 200  # and the new cookie carries on
+
+
+def test_the_retry_leeway_does_not_help_a_replay_after_it_has_passed(session):
+    browser, login = session
+    old = login.cookies[COOKIE].value
+    browser.post(REFRESH)
+    let_the_retry_leeway_pass()
+
+    browser.cookies[COOKIE] = old
+    assert browser.post(REFRESH).status_code == 401
 
 
 def test_refresh_without_a_cookie_is_a_quiet_204(browser):
