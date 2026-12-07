@@ -12,6 +12,7 @@ PUBLIC = {
     "api/auth/login/",
     "api/auth/refresh/",
     "api/auth/logout/",
+    "api/decks/shared/<str:slug>/",  # the public page: an unguessable link is the credential
     "api/reminders/unsubscribe/",  # the signed link in a reminder email is the credential
 }
 

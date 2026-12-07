@@ -9,6 +9,8 @@ urlpatterns = [
     path("api/", include("apps.study.urls")),
     path("api/", include("apps.search.urls")),
     path("api/", include("apps.portability.urls")),
+    path("api/", include("apps.sharing.urls")),
+    path("api/", include("apps.ai.urls")),
 ]
 
 if settings.ADMIN_ENABLED:

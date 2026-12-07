@@ -20,6 +20,14 @@ DEFAULT_MESSAGES = {
 CODE_MESSAGES = {
     "invalid_credentials": "Email or password is incorrect.",
     "session_expired": "Your session has expired. Please log in again.",
+    "ai_timeout": "The AI took too long to answer. Try again with fewer notes.",
+    "ai_unavailable": (
+        "The AI service isn't available right now. You can still add cards by hand or paste "
+        "question and answer pairs with Bulk add."
+    ),
+    "ai_bad_output": "The AI's answer couldn't be used. Try again, or shorten your notes.",
+    "ai_quota": "You've used today's AI generations. They reset tomorrow.",
+    "sharing_locked": "An admin unpublished this deck, so it can't be shared right now.",
 }
 
 

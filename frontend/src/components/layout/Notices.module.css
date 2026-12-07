@@ -1,0 +1,21 @@
+.notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-info-text);
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+.notice p {
+  margin: 0;
+}

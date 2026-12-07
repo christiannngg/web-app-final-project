@@ -1,3 +1,4 @@
+import { SHARING_OFF } from "../test/fakeApi";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +14,7 @@ const deck = (over: Partial<Deck> = {}): Deck => ({
   folder: null,
   tags: [],
   card_count: 4,
+  ...SHARING_OFF,
   created_at: "2026-12-01T00:00:00Z",
   updated_at: "2026-12-01T00:00:00Z",
   ...over,

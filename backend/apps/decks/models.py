@@ -4,6 +4,7 @@ What is removed along with what (cascade rules):
 - Deleting an account deletes its decks, folders and tags.
 - Deleting a deck deletes its cards. A tag left on no deck is deleted too (`prune_tags`).
 - Deleting a folder deletes nothing else: its decks become "Unfiled" (`folder` is set to NULL).
+- Deleting a deck that others cloned leaves their copies alone (their `cloned_from` becomes NULL).
 - Removing a tag from a deck, or deleting a deck, never touches other people's tags: every folder
   and tag belongs to one person, and two people may use the same names.
 """
@@ -24,6 +25,7 @@ TAG_NAME_MAX_LENGTH = 30
 
 SIDE_MAX_LENGTH = 1000  # the front or the back of a card
 HINT_MAX_LENGTH = 200
+SLUG_MAX_LENGTH = 32
 
 
 class Folder(models.Model):
@@ -78,6 +80,18 @@ class Deck(models.Model):
         Folder, null=True, blank=True, on_delete=models.SET_NULL, related_name="decks"
     )
     tags = models.ManyToManyField(Tag, blank=True, related_name="decks")
+    # Sharing (Sprint 5). The link exists only while the deck is public: turning sharing off
+    # deletes the slug, so an old link can never work again, even if the deck is shared later.
+    is_public = models.BooleanField(default=False)
+    share_slug = models.CharField(max_length=SLUG_MAX_LENGTH, unique=True, null=True, blank=True)
+    # An admin unpublished the deck. The owner can't share it again until an admin restores it.
+    sharing_locked = models.BooleanField(default=False)
+    sharing_note = models.CharField(max_length=500, blank=True)
+    # Where a clone came from. The link goes if the original is deleted; the text stays.
+    cloned_from = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="clones"
+    )
+    attribution = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -85,6 +99,13 @@ class Deck(models.Model):
         ordering = ["-updated_at", "-id"]
         constraints = [
             models.UniqueConstraint("owner", Lower("title"), name="decks_deck_owner_title_ci"),
+            # One copy of a shared deck per person.
+            models.UniqueConstraint(
+                "owner",
+                "cloned_from",
+                condition=models.Q(cloned_from__isnull=False),
+                name="decks_deck_one_clone_per_owner",
+            ),
         ]
 
     def __str__(self):

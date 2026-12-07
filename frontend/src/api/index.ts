@@ -8,10 +8,20 @@ export { foldersApi } from "./folders";
 export type { Folder } from "./folders";
 export { decksApi } from "./decks";
 export type { Deck, DeckInput } from "./decks";
-export { ApiError, friendlyMessage, getErrorMessage, isApiError } from "./errors";
+export { ApiError, friendlyMessage, getErrorMessage, isApiError, serverMessage } from "./errors";
 export type { FieldErrors } from "./errors";
 export { moderationApi } from "./moderation";
-export type { ModerationSummary } from "./moderation";
+export type {
+  ModerationSummary,
+  ReportDetail,
+  ReportList,
+  ReportRow,
+  ReportStatus,
+} from "./moderation";
+export { aiApi } from "./ai";
+export type { AiResult, AiStatus } from "./ai";
+export { REPORT_REASONS, sharingApi } from "./sharing";
+export type { Notice, PublicCard, PublicDeck, ReportReason } from "./sharing";
 export { profileApi, reminderApi } from "./profile";
 export type { PasswordChange, ProfileChanges } from "./profile";
 export { studyApi } from "./study";

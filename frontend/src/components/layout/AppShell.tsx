@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { getErrorMessage } from "../../api";
 import { useAuthStore } from "../../stores/authStore";
 import { toast } from "../../stores/toastStore";
+import { Notices } from "./Notices";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { Spinner } from "../ui/Spinner";
 import styles from "./AppShell.module.css";
@@ -19,6 +20,7 @@ const GUEST_ITEMS = [
 const USER_ITEMS = [
   { to: "/study", label: "Study", end: false },
   { to: "/decks", label: "Decks", end: false },
+  { to: "/generate", label: "Generate", end: false },
   { to: "/progress", label: "Progress", end: false },
   { to: "/account", label: "Account", end: false },
 ];
@@ -126,6 +128,7 @@ export function AppShell() {
 
       <main id="main-content" ref={mainRef} tabIndex={-1} className={styles.main}>
         {/* key resets the boundary when the user navigates away from a crashed page */}
+        {status === "authenticated" && <Notices />}
         <ErrorBoundary key={pathname}>
           <Outlet />
         </ErrorBoundary>

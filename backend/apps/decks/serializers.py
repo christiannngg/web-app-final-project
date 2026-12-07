@@ -83,10 +83,25 @@ class DeckSerializer(serializers.ModelSerializer):
             "folder",
             "tags",
             "card_count",
+            "is_public",
+            "share_slug",
+            "sharing_locked",
+            "sharing_note",
+            "attribution",
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "created_at", "updated_at")
+        # Sharing changes only through the share endpoints, never by editing the deck.
+        read_only_fields = (
+            "id",
+            "is_public",
+            "share_slug",
+            "sharing_locked",
+            "sharing_note",
+            "attribution",
+            "created_at",
+            "updated_at",
+        )
 
     def get_card_count(self, deck) -> int:
         # The viewset counts in the same query as the decks; a just-created deck has none.

@@ -223,6 +223,26 @@ spreadsheet shows them as text (the import removes that one `'` again, so a roun
 Imported text is stored as plain text, control and bidi characters are removed, and the file is
 never parsed by anything other than Python's `csv` module.
 
+## AI card generation (`/generate`)
+
+`POST /api/ai/cards/` `{notes, count}` returns suggested cards (`front`, `back`, `hint`); nothing is saved until the user reviews them on the Generate page (edit, accept or reject each) and saves the accepted ones through `POST /api/decks/<id>/cards/bulk/`.
+
+- The OpenAI key lives only in the backend environment: `AI_API_KEY`, `AI_MODEL` (see `.env.example`). With no key the endpoint returns 503 and no quota is charged.
+- Limits: notes length cap, per-user rate limit, and a daily quota counted in the user's own day. The quota is reserved before the call and refunded on any failure.
+- The model must answer in strict JSON; output is validated (shape, text cleaned, duplicates and invalid cards dropped). If nothing usable is left the user gets `ai_bad_output`.
+- Errors: `ai_timeout` 504, `ai_unavailable` 503 (suggests adding cards by hand), `ai_bad_output` 502, `ai_quota` 429.
+- Prompt injection: notes are sent as data inside `<notes>` (a closing tag in the notes is neutralised), the model's output is only ever shown as text, and notes are never logged.
+- Demos without a key: `AI_PROVIDER=fake` works only when `DEBUG` is on.
+
+## Sharing, cloning and reports
+
+- `POST/DELETE /api/decks/<id>/share/` publishes (new unguessable slug) or revokes (old link stops working for good). Decks an admin unpublished cannot be re-shared until an admin restores them.
+- `GET /api/decks/shared/<slug>/` is public (no login): an allowlist of title, description, tags, author display name, cards (front/back/hint) and counts. Unknown, private, revoked and locked decks are all 404.
+- `POST /api/decks/shared/<slug>/clone/` (login required) copies the cards, not review history, into a private deck with attribution. A second clone returns the existing copy. Visitors who are not signed in are sent to register/login and back.
+- `POST /api/decks/shared/<slug>/report/` `{reason, details}`; one open report per user per deck.
+- Admin only: `GET /api/moderation/reports/`, `.../<id>/dismiss/`, `.../<id>/unpublish/` (note required), and restore. The owner gets an in-app notice (`GET /api/notices/`) and an email.
+- Link previews: `frontend/middleware.ts` puts Open Graph tags into `/s/<slug>` for crawlers; the app sets them itself too.
+
 ## Demo data
 
 ```bash

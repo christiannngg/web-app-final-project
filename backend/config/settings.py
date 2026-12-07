@@ -52,6 +52,8 @@ INSTALLED_APPS = [
     "apps.study",
     "apps.search",
     "apps.portability",
+    "apps.sharing",
+    "apps.ai",
 ]
 
 MIDDLEWARE = [
@@ -195,9 +197,28 @@ REST_FRAMEWORK = {
         "csv_import": "60/hour",  # previews and imports, per account
         "csv_export": "60/hour",
         "unsubscribe": "20/hour",  # reminder unsubscribe links, per address
+        "public_deck": "120/min",  # the public deck page, per address
+        "share": "30/hour",  # turning sharing on or off, per account
+        "clone": "30/hour",
+        "report": "10/hour",
+        "ai": "6/min",  # AI generations, per account (the daily quota is separate)
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
+
+# --- AI card generation (Sprint 5) ---------------------------------------------------------------
+# The key stays on the server. Without it, generating cards answers "not set up" (503).
+AI_API_KEY = os.environ.get("AI_API_KEY", "")
+AI_MODEL = os.environ.get("AI_MODEL") or "gpt-4o-mini"
+AI_BASE_URL = os.environ.get("AI_BASE_URL") or "https://api.openai.com/v1"
+# "fake" makes simple cards from the notes with no network, for demos. It only works with DEBUG on.
+AI_PROVIDER = os.environ.get("AI_PROVIDER") or "openai"
+AI_DAILY_QUOTA_PER_USER = int(os.environ.get("AI_DAILY_QUOTA_PER_USER", "20") or 20)
+AI_MAX_INPUT_CHARS = 8000
+AI_MIN_INPUT_CHARS = 20
+AI_MAX_CARDS = 20
+# Shorter than gunicorn's 30 s worker timeout, so a slow provider gets a clear error, not a kill.
+AI_TIMEOUT_SECONDS = 25
 
 # --- Auth tokens ------------------------------------------------------------------------------
 SIMPLE_JWT = {

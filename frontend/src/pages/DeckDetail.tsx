@@ -8,6 +8,7 @@ import styles from "../components/decks/Decks.module.css";
 import folderStyles from "../components/decks/Folders.module.css";
 import { DeleteDeckDialog } from "../components/decks/DeleteDeckDialog";
 import { Button } from "../components/ui/Button";
+import { ShareControls } from "../components/sharing/ShareControls";
 import { ExportButton } from "../components/portability/ExportButton";
 import { LinkButton } from "../components/ui/LinkButton";
 import { Skeleton } from "../components/ui/Skeleton";
@@ -83,12 +84,20 @@ function DeckView({ initial, folders }: { initial: Deck; folders: Folder[] }) {
           <Button variant="secondary" onClick={() => setDialog("edit")}>
             Edit deck
           </Button>
+          <LinkButton to={`/generate?deck=${deck.id}`} variant="secondary">
+            Generate cards
+          </LinkButton>
           <ExportButton deck={deck}>Export CSV</ExportButton>
           <Button variant="secondary" onClick={() => setDialog("delete")}>
             Delete deck
           </Button>
         </div>
       </div>
+      {deck.attribution && (
+        <p className={folderStyles.where}>
+          Copied from {deck.attribution}. This copy is yours to edit.
+        </p>
+      )}
       {deck.description && <p className={styles.detailDescription}>{deck.description}</p>}
       {folder && (
         <p className={folderStyles.where}>
@@ -104,6 +113,7 @@ function DeckView({ initial, folders }: { initial: Deck; folders: Folder[] }) {
           ))}
         </ul>
       )}
+      <ShareControls deck={deck} onChange={setDeck} />
       <CardSection deckId={deck.id} />
 
       {dialog === "edit" && (
