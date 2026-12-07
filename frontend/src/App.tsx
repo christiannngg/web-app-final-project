@@ -8,6 +8,7 @@ import { ToastRegion } from "./components/ui/ToastRegion";
 import { Account } from "./pages/Account";
 import { DeckDetail } from "./pages/DeckDetail";
 import { Decks } from "./pages/Decks";
+import { Generate } from "./pages/Generate";
 import { FeedbackDemo } from "./pages/FeedbackDemo";
 import { Home } from "./pages/Home";
 import { Login } from "./pages/Login";
@@ -15,6 +16,7 @@ import { Moderation } from "./pages/Moderation";
 import { NotFound } from "./pages/NotFound";
 import { Import } from "./pages/Import";
 import { Progress } from "./pages/Progress";
+import { PublicDeck } from "./pages/PublicDeck";
 import { Register } from "./pages/Register";
 import { Study } from "./pages/Study";
 import { Unsubscribe } from "./pages/Unsubscribe";
@@ -36,11 +38,13 @@ export function AppRoutes() {
           <Route path="study" element={<Study />} />
           <Route path="progress" element={<Progress />} />
           <Route path="import" element={<Import />} />
+          <Route path="generate" element={<Generate />} />
           <Route path="account" element={<Account />} />
           <Route element={<RequireAdmin />}>
             <Route path="moderation" element={<Moderation />} />
           </Route>
         </Route>
+        <Route path="s/:slug" element={<PublicDeck />} />
         <Route path="unsubscribe" element={<Unsubscribe />} />
         <Route path="feedback-demo" element={<FeedbackDemo />} />
         <Route path="*" element={<NotFound />} />

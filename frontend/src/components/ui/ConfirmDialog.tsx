@@ -10,11 +10,20 @@ interface Props {
   confirmLabel: string;
   onConfirm: () => Promise<void>;
   onClose: () => void;
+  /** The confirm button's look; "danger" unless the action is harmless to confirm */
+  variant?: "primary" | "danger";
   children: ReactNode;
 }
 
 /** "Are you sure?" for anything that can't be undone. Focus starts on Cancel. */
-export function ConfirmDialog({ title, confirmLabel, onConfirm, onClose, children }: Props) {
+export function ConfirmDialog({
+  title,
+  confirmLabel,
+  onConfirm,
+  onClose,
+  variant = "danger",
+  children,
+}: Props) {
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +50,7 @@ export function ConfirmDialog({ title, confirmLabel, onConfirm, onClose, childre
         <Button variant="secondary" onClick={onClose} disabled={working} data-autofocus>
           Cancel
         </Button>
-        <Button variant="danger" onClick={() => void confirm()} loading={working}>
+        <Button variant={variant} onClick={() => void confirm()} loading={working}>
           {confirmLabel}
         </Button>
       </div>

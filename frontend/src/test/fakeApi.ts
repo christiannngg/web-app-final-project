@@ -33,6 +33,15 @@ export const ADMIN: User = {
   ...profile("admin@example.com"),
 };
 
+/** A deck that isn't shared (the sharing fields of a Deck). */
+export const SHARING_OFF = {
+  is_public: false,
+  share_slug: null,
+  sharing_locked: false,
+  sharing_note: "",
+  attribution: "",
+};
+
 export const session = (access: string, user: User = ALICE): Session => ({ access, user });
 
 export const reply = (status: number, body?: unknown) =>
@@ -58,6 +67,9 @@ export function fakeApi(routes: Record<string, Handler | Handler[]>) {
   const calls: { route: string; headers: Record<string, string>; body: unknown }[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const route = `${init.method} ${url.replace(/^\/api/, "")}`;
+    // The notices banner asks on every page. Unless a test cares, there is nothing to show, and
+    // the call isn't recorded so tests can count their own requests.
+    if (route === "GET /notices/" && !routes[route]) return reply(200, []);
     const previous = calls.filter((c) => c.route === route).length;
     calls.push({
       route,

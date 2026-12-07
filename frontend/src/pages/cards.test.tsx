@@ -1,3 +1,4 @@
+import { SHARING_OFF } from "../test/fakeApi";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -32,6 +33,7 @@ const deck = {
   folder: null,
   tags: [],
   card_count: 0,
+  ...SHARING_OFF,
   created_at: stamp,
   updated_at: stamp,
 };

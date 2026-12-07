@@ -136,6 +136,11 @@ def test_a_deck_result_looks_like_a_deck_in_the_list(client, library):
         "folder": library["spanish_folder"].pk,
         "tags": ["beginner", "vocabulary"],
         "card_count": 3,
+        "is_public": False,
+        "share_slug": None,
+        "sharing_locked": False,
+        "sharing_note": "",
+        "attribution": "",
         "created_at": deck["created_at"],
         "updated_at": deck["updated_at"],
     }

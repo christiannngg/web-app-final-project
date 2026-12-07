@@ -13,6 +13,13 @@ const FRIENDLY: Record<number, string> = {
 const BY_CODE: Record<string, string> = {
   invalid_credentials: "That email or password isn't right. Please try again.",
   session_expired: "Your session has expired. Please log in again.",
+  ai_timeout: "The AI took too long to answer. Try again with fewer notes.",
+  ai_unavailable:
+    "The AI service isn't available right now. You can still add cards by hand or paste question and answer pairs with Bulk add.",
+  ai_bad_output: "The AI's answer couldn't be used. Try again, or shorten your notes.",
+  ai_quota: "You've used today's AI generations. They reset tomorrow.",
+  sharing_locked: "An admin unpublished this deck, so it can't be shared right now.",
+  already_resolved: "Someone already dealt with this report. Refresh to see the latest.",
 };
 
 export const NETWORK_MESSAGE =
@@ -44,6 +51,13 @@ export class ApiError extends Error {
 
 export function isApiError(value: unknown): value is ApiError {
   return value instanceof ApiError;
+}
+
+/** The server's own sentence for a 400 (such as "You've already reported this deck."), if any. */
+export function serverMessage(error: unknown): string | null {
+  if (!isApiError(error) || error.status !== 400) return null;
+  const all = Object.values(error.fields ?? {}).flat();
+  return all.length > 0 ? all.join(" ") : null;
 }
 
 /** Message safe to show in a toast for any thrown value. */

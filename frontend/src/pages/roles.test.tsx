@@ -16,6 +16,8 @@ import {
 } from "../test/fakeApi";
 
 const SUMMARY = "GET /moderation/summary/";
+const QUEUE = "GET /moderation/reports/?status=open";
+const noReports = () => reply(200, { total: 0, reports: [] });
 const totals = () => reply(200, { users: 12, admins: 2 });
 
 function renderAt(path: string) {
@@ -36,12 +38,12 @@ afterEach(() => vi.unstubAllGlobals());
 describe("the admin role", () => {
   it("shows admins the link, the empty state and the totals", async () => {
     signedIn("a1", ADMIN);
-    fakeApi({ [SUMMARY]: totals });
+    fakeApi({ [SUMMARY]: totals, [QUEUE]: noReports });
     renderAt("/moderation");
     expect(navLink()).toBeInTheDocument();
     expect(screen.getByText(/loading account totals/i)).toBeInTheDocument();
     expect(await screen.findByText("12")).toBeInTheDocument();
-    expect(screen.getByText(/nothing to review yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/no open reports/i)).toBeInTheDocument();
   });
 
   it("hides the page from learners without calling the API", async () => {
@@ -62,11 +64,18 @@ describe("the admin role", () => {
 
   it("trusts the API if the role was removed after logging in", async () => {
     signedIn("a1", ADMIN);
-    fakeApi({ [SUMMARY]: [() => failure(403, "permission_denied"), totals] });
+    fakeApi({
+      [SUMMARY]: [() => failure(403, "permission_denied"), totals],
+      [QUEUE]: [() => failure(403, "permission_denied"), noReports],
+    });
     const user = renderAt("/moderation");
-    expect(await screen.findByRole("alert")).toHaveTextContent(/don't have permission/i);
-    expect(screen.queryByText(/nothing to review yet/i)).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /try again/i }));
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts[0]).toHaveTextContent(/don't have permission/i);
+    expect(screen.queryByText(/no open reports/i)).not.toBeInTheDocument();
+    for (const button of screen.getAllByRole("button", { name: /try again/i })) {
+      await user.click(button);
+    }
     expect(await screen.findByText("12")).toBeInTheDocument();
+    expect(await screen.findByText(/no open reports/i)).toBeInTheDocument();
   });
 });

@@ -54,6 +54,11 @@ def test_create_a_deck(client, user):
         "folder",
         "tags",
         "card_count",
+        "is_public",
+        "share_slug",
+        "sharing_locked",
+        "sharing_note",
+        "attribution",
         "created_at",
         "updated_at",
     }
