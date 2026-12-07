@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "corsheaders",
     "rest_framework",
+    "drf_spectacular",
     "rest_framework_simplejwt.token_blacklist",
     "apps.core",
     "apps.accounts",
@@ -185,6 +186,10 @@ SECURE_REFERRER_POLICY = "same-origin"
 # --- DRF: secure by default; endpoints opt in to public access explicitly ----------------------
 REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    # JSON in, JSON out. Form posts are not accepted anywhere except the two upload endpoints,
+    # which ask for multipart themselves.
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "TEST_REQUEST_DEFAULT_FORMAT": "json",  # only affects the test client
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework_simplejwt.authentication.JWTAuthentication"],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_THROTTLE_RATES": {
@@ -204,6 +209,22 @@ REST_FRAMEWORK = {
         "ai": "6/min",  # AI generations, per account (the daily quota is separate)
     },
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# --- API description (docs/openapi.yaml, made by `manage.py spectacular`) ---
+# There is deliberately no public /api/schema/ or Swagger page: the file in the repo is the docs.
+SPECTACULAR_SETTINGS = {
+    "TITLE": "AI Flashcards API",
+    "DESCRIPTION": (
+        "Django REST API behind the AI Flashcards app. Sign in with POST /api/auth/login/ and send "
+        "the returned access token as `Authorization: Bearer <token>`. Errors share one shape: "
+        '`{"error": {"status", "code", "message", "fields"}}`.'
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": r"/api",
 }
 
 # --- AI card generation (Sprint 5) ---------------------------------------------------------------

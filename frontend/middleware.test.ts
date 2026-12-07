@@ -101,6 +101,8 @@ describe("shared deck previews", () => {
 
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     expect(html).toContain('<meta property="og:title" content="Spanish &lt;basics&gt; &amp; more">');
     expect(html).toContain('<meta property="og:description" content="Say &quot;hola&quot;">');
     expect(html).toContain(`<meta property="og:url" content="https://app.example.com/s/${slug}">`);

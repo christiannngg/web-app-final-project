@@ -27,9 +27,6 @@ export function Home() {
           <Link to="/register">Create an account</Link> or <Link to="/login">log in</Link>.
         </p>
       )}
-      <p>
-        <Link to="/feedback-demo">Try the toast, spinner and skeleton demo</Link>
-      </p>
     </>
   );
 }

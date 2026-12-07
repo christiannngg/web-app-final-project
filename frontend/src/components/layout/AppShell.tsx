@@ -11,7 +11,6 @@ import styles from "./AppShell.module.css";
 
 const NAV_ITEMS = [
   { to: "/", label: "Home", end: true },
-  { to: "/feedback-demo", label: "Feedback demo", end: false },
 ];
 const GUEST_ITEMS = [
   { to: "/login", label: "Log in", end: false },

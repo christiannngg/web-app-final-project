@@ -38,6 +38,7 @@ from .tokens import (
     SessionToken,
     TokenAlreadyUsed,
     end_session_if_replayed,
+    is_recent_retry,
     revoke_session,
     user_for_token,
 )
@@ -98,14 +99,20 @@ class RefreshView(CookieAuthView):
         if not raw:
             # Not an error: a visitor who isn't logged in (keeps the browser console clean).
             return Response(status=status.HTTP_204_NO_CONTENT)
+        retry = False
         try:
             token = SessionToken(raw)
         except TokenAlreadyUsed as exc:
             if end_session_if_replayed(exc.claims):
                 raise self.dead_session() from exc
-            # Only just used, so possibly two tabs refreshing at once. Leave the cookie alone:
-            # the browser may already hold the newer one from the request that won.
-            raise SessionExpired() from exc
+            if not is_recent_retry(exc.claims):
+                # Used a little while ago, so possibly two tabs refreshing at once. Leave the
+                # cookie alone: the browser may already hold the newer one from the request
+                # that won.
+                raise SessionExpired() from exc
+            # Used moments ago: most likely the answer was lost on its way (a reload mid-refresh).
+            # The signature and expiry were already checked, so carry the session on.
+            token, retry = SessionToken(raw, verify=False), True
         except TokenError as exc:
             raise self.dead_session() from exc
 
@@ -114,9 +121,10 @@ class RefreshView(CookieAuthView):
             raise self.dead_session()
 
         with transaction.atomic():
-            _, newly_blacklisted = token.blacklist()
-            if not newly_blacklisted:  # lost a race for this single-use token
-                raise SessionExpired()
+            if not retry:
+                _, newly_blacklisted = token.blacklist()
+                if not newly_blacklisted:  # lost a race for this single-use token
+                    raise SessionExpired()
             return session_response(user, session_id=token.get(SESSION_CLAIM))
 
     def dead_session(self) -> SessionExpired:

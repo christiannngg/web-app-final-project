@@ -1,9 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
 
 import { AppRoutes } from "./App";
+import { AppShell } from "./components/layout/AppShell";
 
 function renderAt(path: string) {
   return render(
@@ -43,9 +44,20 @@ describe("app shell", () => {
   });
 
   it("a crashing page shows the fallback but keeps the navigation", async () => {
-    renderAt("/feedback-demo");
-    await userEvent.click(screen.getByRole("button", { name: /crash this page/i }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/something went wrong/i);
+    function Boom(): never {
+      throw new Error("crashed on purpose");
+    }
+    vi.spyOn(console, "error").mockImplementation(() => undefined); // React logs the crash
+    render(
+      <MemoryRouter initialEntries={["/boom"]}>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="boom" element={<Boom />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(/something went wrong/i);
     expect(screen.getByRole("navigation", { name: /primary/i })).toBeInTheDocument();
   });
 });
