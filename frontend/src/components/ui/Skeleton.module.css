@@ -18,7 +18,7 @@
 }
 .block {
   height: 8rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
 }
 @keyframes shimmer {
   to {

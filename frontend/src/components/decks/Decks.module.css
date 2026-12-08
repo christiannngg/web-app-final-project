@@ -29,8 +29,11 @@
   gap: var(--space-3);
   min-width: 0;
   padding: var(--space-4);
+  background: var(--color-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 .card h2 {
   margin: 0;
@@ -60,11 +63,47 @@
 }
 .empty {
   padding: var(--space-6) var(--space-4);
-  border: 2px dashed var(--color-border-subtle);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   text-align: center;
 }
 .detailDescription {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+/* A striped colour band across the top of each deck, taking turns through the pastels */
+.card::before {
+  content: "";
+  height: 2.5rem;
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0;
+  border-bottom: 1px solid var(--band-edge);
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--band) 0 6px,
+    var(--band-edge) 6px 7px
+  );
+}
+.card {
+  --band: var(--color-tint-blue);
+  --band-edge: var(--color-pastel-blue);
+}
+.card:nth-child(4n + 2) {
+  --band: var(--color-tint-pink);
+  --band-edge: var(--color-pastel-pink);
+}
+.card:nth-child(4n + 3) {
+  --band: var(--color-tint-green);
+  --band-edge: var(--color-pastel-green);
+}
+.card:nth-child(4n) {
+  --band: var(--color-accent-soft);
+  --band-edge: var(--color-accent);
 }

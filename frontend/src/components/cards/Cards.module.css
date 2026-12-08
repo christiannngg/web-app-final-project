@@ -26,7 +26,8 @@
   align-items: center;
   margin-top: var(--space-4);
   padding: var(--space-6) var(--space-4);
-  border: 2px dashed var(--color-border-subtle);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
   border-radius: var(--radius-lg);
   text-align: center;
 }
@@ -53,7 +54,8 @@
   padding: var(--space-3) var(--space-4) var(--space-4);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
-  background: var(--color-bg);
+  background: var(--color-card);
+  box-shadow: var(--shadow-sm);
 }
 .dragging {
   z-index: 1;
@@ -68,10 +70,11 @@
 .handle {
   min-width: var(--tap-target);
   min-height: var(--tap-target);
-  border: 2px solid var(--color-border);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
+  box-shadow: var(--shadow-key);
   font-size: var(--font-size-lg);
   cursor: grab;
   touch-action: none; /* a finger on the handle drags the card instead of scrolling */
@@ -125,4 +128,9 @@
 }
 .muted {
   color: var(--color-text-muted);
+}
+
+.card.dragging {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-md);
 }

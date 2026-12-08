@@ -1,30 +1,44 @@
 /* Design tokens. Every colour pair used for text is checked for WCAG AA (4.5:1)
    in src/lib/contrast.test.ts, so edit values here and the test will tell you if you broke it. */
 :root {
-  /* Colour: neutrals */
-  --color-bg: #ffffff;
-  --color-surface: #f3f4f6;
-  --color-border: #6b7280;
-  --color-border-subtle: #d1d5db;
-  --color-text: #111827;
-  --color-text-muted: #4b5563;
+  /* Colour: warm neutrals. bg = page, card = raised panels, surface = nav and wells */
+  --color-bg: #f6f4ef;
+  --color-card: #fdfcf9;
+  --color-surface: #efede7;
+  --color-border: #85827a; /* form controls: 3:1 against the page */
+  --color-border-subtle: #dedbd3; /* decorative edges only */
+  --color-text: #282723;
+  --color-text-muted: #5d5b54;
 
-  /* Colour: brand and status (each status has a light fill + dark text pair) */
-  --color-primary: #1d4ed8;
-  --color-primary-hover: #1e40af;
+  /* Colour: ink is the primary action, yellow the highlight */
+  --color-primary: #282723;
+  --color-primary-hover: #45433c;
   --color-on-primary: #ffffff;
-  --color-focus: #1d4ed8;
-  --color-overlay: rgb(17 24 39 / 60%);
+  --color-accent: #f4de90;
+  --color-accent-border: #dfc261;
+  --color-accent-soft: #faf6e6;
+  --color-focus: #3550e0;
+  --color-overlay: rgb(40 39 35 / 55%);
 
-  --color-success-bg: #dcfce7;
-  --color-success-text: #14532d;
-  --color-error-bg: #fee2e2;
-  --color-error-text: #7f1d1d;
-  --color-info-bg: #dbeafe;
-  --color-info-text: #1e3a8a;
+  /* Colour: pastels. "pastel" for chips and edges, "tint" for large areas */
+  --color-pastel-blue: #abb5e9;
+  --color-pastel-pink: #e9b4aa;
+  --color-pastel-green: #b8e1c7;
+  --color-pastel-lavender: #d3caf0;
+  --color-tint-blue: #e5e8f6;
+  --color-tint-pink: #f8e6e3;
+  --color-tint-green: #e2f2e8;
+  --color-tint-lavender: #ede9f9;
+
+  --color-success-bg: #dcf0e3;
+  --color-success-text: #1c5535;
+  --color-error-bg: #f8e6e3;
+  --color-error-text: #96281b;
+  --color-info-bg: #e5e8f6;
+  --color-info-text: #2b3674;
 
   /* Typography */
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
@@ -33,11 +47,15 @@
   --font-size-xl: 1.563rem;
   --font-size-2xl: 1.953rem;
   --font-size-3xl: 2.441rem;
-  --line-height-tight: 1.25;
+  --line-height-tight: 1.15;
+  --letter-spacing-tight: -0.025em;
+  --letter-spacing-display: -0.045em;
   --line-height-base: 1.6;
   --font-weight-regular: 400;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
+  --font-weight-heavy: 800;
+  --font-size-display: clamp(2.25rem, 1.5rem + 3.2vw, 3.5rem);
 
   /* Spacing (4px base) */
   --space-1: 0.25rem;
@@ -50,12 +68,15 @@
   --space-8: 4rem;
 
   /* Shape, elevation, layout */
-  --radius-sm: 0.25rem;
+  --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --shadow-md: 0 4px 12px rgb(17 24 39 / 15%);
-  --content-max-width: 72rem;
-  --header-height: 3.5rem;
+  --radius-lg: 1rem;
+  --radius-pill: 999px;
+  --shadow-sm: 0 2px 6px rgb(40 39 35 / 7%);
+  --shadow-key: 0 2px 0 rgb(40 39 35 / 12%);
+  --shadow-md: 0 6px 20px rgb(40 39 35 / 12%);
+  --content-max-width: 76rem;
+  --header-height: 4rem;
   --tap-target: 2.75rem;
   --z-header: 10;
   --z-toast: 100;

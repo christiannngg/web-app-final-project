@@ -13,7 +13,7 @@
   display: block;
   margin-bottom: var(--space-1);
   font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
 }
 .inputWrap {
   position: relative;
@@ -24,9 +24,10 @@
   min-height: var(--tap-target);
   padding: 0 var(--space-3);
   color: var(--color-text);
-  background: var(--color-bg);
-  border: 2px solid var(--color-border);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
   font: inherit;
 }
 .input {
@@ -75,8 +76,10 @@
   gap: var(--space-2);
   min-width: 0;
   padding: var(--space-3) var(--space-4);
+  background: var(--color-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 .hit h3 {
   margin: 0;
@@ -110,7 +113,7 @@
   padding: 0 var(--space-2);
   color: var(--color-info-text);
   background: var(--color-info-bg);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   font-weight: var(--font-weight-semibold);
 }
 .statusDue {
@@ -132,7 +135,8 @@
 .empty {
   padding: var(--space-5);
   text-align: center;
-  border: 1px dashed var(--color-border);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
   border-radius: var(--radius-lg);
 }
 .empty p {

@@ -5,6 +5,7 @@
 }
 
 html {
+  color-scheme: light;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -21,10 +22,16 @@ h1,
 h2,
 h3 {
   line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-tight);
+  font-weight: var(--font-weight-heavy);
   margin: 0 0 var(--space-3);
+  overflow-wrap: break-word;
 }
 h1 {
-  font-size: var(--font-size-2xl);
+  font-size: var(--font-size-display);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+  margin-bottom: var(--space-4);
 }
 h2 {
   font-size: var(--font-size-xl);
@@ -38,6 +45,9 @@ p {
 
 a {
   color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
 }
 
 img,
@@ -48,6 +58,40 @@ svg {
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* Bare controls. :where() keeps specificity at zero, so component styles always win. */
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
+:where(select) {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+}
+input[type="file"] {
+  max-width: 100%;
+}
+::file-selector-button {
+  min-height: var(--tap-target);
+  margin-right: var(--space-3);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  color: var(--color-text);
+  box-shadow: var(--shadow-key);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+::selection {
+  background: var(--color-accent);
+  color: var(--color-text);
 }
 
 /* Text that is only for screen readers */

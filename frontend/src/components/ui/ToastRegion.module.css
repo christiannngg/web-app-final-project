@@ -18,8 +18,10 @@
   width: 100%;
   max-width: 26rem;
   padding: var(--space-3) var(--space-4);
+  border: 1px solid currentcolor;
+  border-left-width: 6px;
   border-radius: var(--radius-md);
-  border-left: 6px solid currentcolor;
+  font-weight: var(--font-weight-semibold);
   box-shadow: var(--shadow-md);
 }
 .success {

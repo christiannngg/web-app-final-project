@@ -31,9 +31,10 @@
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  background: var(--color-tint-blue);
+  border: 1px solid var(--color-pastel-blue);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 .tileLabel {
   margin: 0;
@@ -42,8 +43,9 @@
 }
 .tileValue {
   margin: 0;
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
+  font-size: clamp(var(--font-size-2xl), 6vw, var(--font-size-3xl));
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: var(--letter-spacing-display);
   line-height: var(--line-height-tight);
 }
 .tileNote {
@@ -55,9 +57,11 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-card);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 .panel h2 {
   margin: 0;
@@ -160,11 +164,11 @@
   stroke-width: 0.5;
 }
 .segment {
-  stroke: var(--color-bg);
+  stroke: var(--color-card);
   stroke-width: 0.3;
 }
 .hatchBg {
-  fill: var(--color-bg);
+  fill: var(--color-card);
 }
 .hatchLine {
   stroke: var(--color-text-muted);
@@ -217,9 +221,9 @@
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-5);
-  background: var(--color-surface);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-lg);
 }
 .empty h2,
 .empty p {
@@ -232,9 +236,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+  padding: var(--space-5) var(--space-4);
+  background: var(--color-accent-soft);
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 .glanceText {
   display: flex;
@@ -243,4 +250,17 @@
 }
 .glanceText p {
   margin: 0;
+}
+
+.tile:nth-child(4n + 2) {
+  background: var(--color-tint-pink);
+  border-color: var(--color-pastel-pink);
+}
+.tile:nth-child(4n + 3) {
+  background: var(--color-tint-green);
+  border-color: var(--color-pastel-green);
+}
+.tile:nth-child(4n) {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent-border);
 }
