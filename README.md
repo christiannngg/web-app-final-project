@@ -5,7 +5,7 @@ schedule, generate cards from pasted notes with AI, and share decks with a publi
 moderate reported decks.
 
 Django + DRF API, PostgreSQL, React + TypeScript (Vite), Zustand. Monorepo: `/backend` and `/frontend`.
-Live: _add your Vercel URL here_ (API on Railway). See `CONTRIBUTING.md` for the commit convention.
+Live: <https://web-app-final-project.vercel.app> (API on Railway). See `CONTRIBUTING.md` for the commit convention.
 
 **Contents:** [Screenshots](#screenshots) · [The 15 features](#the-15-features) ·
 [Local setup](#local-setup) · [Environment variables](#environment-variables) ·
