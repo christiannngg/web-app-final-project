@@ -7,74 +7,222 @@ moderate reported decks.
 Django + DRF API, PostgreSQL, React + TypeScript (Vite), Zustand. Monorepo: `/backend` and `/frontend`.
 Live: _add your Vercel URL here_ (API on Railway). See `CONTRIBUTING.md` for the commit convention.
 
+**Contents:** [Screenshots](#screenshots) · [The 15 features](#the-15-features) ·
+[Local setup](#local-setup) · [Environment variables](#environment-variables) ·
+[Checks](#checks-same-as-ci) · [Architecture](#architecture) ·
+[Deploy](#deploy-railway-api--postgres-vercel-frontend) · [API reference](#api-and-feature-reference)
+
 ## Screenshots
 
-_Screenshots to be added_ (`node frontend/scripts/audit-live.mjs <url> --shots docs/screenshots`
-saves one per page at phone, tablet and desktop widths).
+Taken from the deployed app. Select a picture to see it full size.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<b>Home</b><br>
+<a href="screenshots/home.png"><img src="screenshots/home.png" alt="Home page with the daily goal ring, streak, and cards linking to study, decks and account"></a>
+</td>
+<td width="50%" valign="top">
+<b>Decks, folders and search</b><br>
+<a href="screenshots/decks.png"><img src="screenshots/decks.png" alt="Decks page with a folder sidebar, search box, tag and study status filters, and two decks"></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<b>Edit a deck, its folder and tags</b><br>
+<a href="screenshots/edit_deck.png"><img src="screenshots/edit_deck.png" alt="Edit deck dialog with title, description, folder and tags fields"></a>
+</td>
+<td width="50%" valign="top">
+<b>Cards and sharing</b><br>
+<a href="screenshots/share_deck.png"><img src="screenshots/share_deck.png" alt="Deck page listing cards with move, edit and delete buttons, behind a confirmation to make the deck public"></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<b>Study: question</b><br>
+<a href="screenshots/study_question.png"><img src="screenshots/study_question.png" alt="Study session showing a question card with Show hint and Show answer buttons"></a>
+</td>
+<td width="50%" valign="top">
+<b>Study: answer and rating</b><br>
+<a href="screenshots/study_answer.png"><img src="screenshots/study_answer.png" alt="Flipped card showing the answer, with Again, Hard, Good and Easy rating buttons"></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<b>Generate cards from notes</b><br>
+<a href="screenshots/generate_notes.png"><img src="screenshots/generate_notes.png" alt="Generate page with a notes box, a card count selector and the remaining daily quota"></a>
+</td>
+<td width="50%" valign="top">
+<b>CSV import and export</b><br>
+<a href="screenshots/import_and_export.png"><img src="screenshots/import_and_export.png" alt="Import and export page with an Export all decks button and a CSV file picker"></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<b>Progress dashboard</b><br>
+<a href="screenshots/progress.png"><img src="screenshots/progress.png" alt="Progress page with the daily goal, streaks, accuracy, reviews per day chart and card maturity"></a>
+</td>
+<td width="50%" valign="top">
+<b>Account and settings</b><br>
+<a href="screenshots/settings.png"><img src="screenshots/settings.png" alt="Account page with picture, display name, timezone, daily goal, reminder option and password change"></a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<b>Sign up</b><br>
+<a href="screenshots/register.png"><img src="screenshots/register.png" alt="Create your account form with email, password and password confirmation"></a>
+</td>
+<td width="50%" valign="top">
+<b>Log in</b><br>
+<a href="screenshots/login.png"><img src="screenshots/login.png" alt="Log in form with email and password"></a>
+</td>
+</tr>
+</table>
 
 ## The 15 features
 
-| #   | Feature                                        | Where                              |
-| --- | ---------------------------------------------- | ---------------------------------- |
-| F1  | Register, log in, log out (Argon2, JWT)        | `/register`, `/login`              |
-| F2  | Profile and settings (name, timezone, avatar)  | `/account`                         |
-| F3  | Deck create, read, update, delete (owner only) | `/decks`                           |
-| F4  | Card create, read, update, delete              | `/decks/:id`                       |
-| F5  | Tags and folders for decks                     | `/decks`                           |
-| F6  | Search and filter (text, tag, folder, due)     | `/decks`, search box               |
-| F7  | Review session with flip animation, shortcuts | `/study`                           |
-| F8  | SM-2 scheduling and the due-today queue        | `/study`                           |
-| F9  | Progress dashboard (streaks, accuracy chart)   | `/progress`                        |
-| F10 | AI card generation from pasted notes           | `/generate`                        |
-| F11 | CSV import (with preview) and export           | `/import`                          |
-| F12 | Public deck sharing by unguessable link        | `/s/:slug`                         |
-| F13 | Clone a shared deck                            | `/s/:slug`                         |
-| F14 | Report a deck; admin moderation queue          | `/moderation` (admins only)        |
-| F15 | Daily goal and email reminders                 | `/account`, `/progress`            |
+| #   | Feature                          | Page                    | Screenshot                                                                                   |
+| --- | -------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------- |
+| F1  | Accounts: register, log in, out  | `/register`, `/login`   | [Sign up](screenshots/register.png), [Log in](screenshots/login.png)                         |
+| F2  | Profile and settings             | `/account`              | [Account](screenshots/settings.png)                                                          |
+| F3  | Decks                            | `/decks`                | [Decks](screenshots/decks.png), [Edit deck](screenshots/edit_deck.png) |
+| F4  | Cards                            | `/decks/:id`            | [Deck page](screenshots/share_deck.png) |
+| F5  | Folders and tags                 | `/decks`                | [Decks](screenshots/decks.png), [Edit deck](screenshots/edit_deck.png) |
+| F6  | Search and filter                | `/decks`                | [Decks](screenshots/decks.png)                                                               |
+| F7  | Review session                   | `/study`                | [Question](screenshots/study_question.png), [Answer](screenshots/study_answer.png)           |
+| F8  | Spaced repetition (SM-2)         | `/study`                | [Rating buttons](screenshots/study_answer.png)                                               |
+| F9  | Progress dashboard               | `/progress`             | [Progress](screenshots/progress.png)                                                         |
+| F10 | AI card generation               | `/generate`             | [Generate](screenshots/generate_notes.png)                                                   |
+| F11 | CSV import and export            | `/import`               | [Import and export](screenshots/import_and_export.png) |
+| F12 | Public deck sharing              | `/decks/:id`, `/s/:slug` | [Share a deck](screenshots/share_deck.png) |
+| F13 | Clone a shared deck              | `/s/:slug`              |                                                                                              |
+| F14 | Reports and moderation           | `/s/:slug`, `/moderation` |                                                                                            |
+| F15 | Daily goal and email reminders   | `/account`, `/`         | [Home](screenshots/home.png), [Account](screenshots/settings.png)                            |
 
-## Architecture
+### Accounts and profile
 
-```
-Browser  --HTTPS-->  Vercel (static React app + middleware.ts)
-                        |  /api/*  proxied, adds PROXY_SHARED_SECRET so the API sees real client IPs
-                        v
-                     Railway: Django + DRF (gunicorn)  -->  PostgreSQL
-                        ^                                   (decks, cards, review logs, avatars)
-                        |  server-side only
-                     OpenAI (card generation)   SMTP (reminders)
-```
+**F1. Register, log in, log out.** Sign up with an email and a password of at least 10 characters.
+Passwords are hashed with Argon2, and common or all-numeric ones are refused. A session survives a
+page reload, and logging out in one tab updates the others.
 
-- `backend/apps/`: `accounts` (users, sessions, avatars), `decks` (decks, cards, folders, tags),
-  `study` (SM-2, reviews, stats, reminders), `search`, `portability` (CSV), `ai`, `sharing`
-  (public links, clones, reports, moderation), `core` (permissions, throttles, seed, API docs).
-- `frontend/src/`: `pages/`, `components/`, `stores/` (Zustand), `api/` (client with single-flight
-  token refresh), `lib/`.
-- Sessions: a 15-minute access token kept in memory, plus a single-use refresh token in an
-  `HttpOnly`, `SameSite=Strict` cookie. A reply that was lost on the way can be retried within
-  5 seconds; replaying a stolen token later ends the whole login.
-- API reference: `docs/openapi.yaml` (OpenAPI 3, generated by drf-spectacular, kept up to date by a
-  test). Regenerate with `uv run python manage.py spectacular --file ../docs/openapi.yaml`.
+**F2. Profile and settings.** Set a display name, profile picture (JPEG, PNG or WebP up to 2 MB),
+timezone and daily goal, and change your password. The timezone decides when your study day starts
+and ends. Changing the password logs out your other devices.
+
+### Building and organising decks
+
+**F3. Decks.** Create, edit and delete decks with a title and optional description. Only the owner
+can open a private deck; anyone else gets "not found", admins included.
+
+**F4. Cards.** Inside a deck, add, edit, delete and reorder cards. Each has a front, a back and an
+optional hint. Add them one at a time, or many at once with one `front | back | hint` per line.
+Reorder by dragging (mouse, touch or keyboard) or with "Move up" and "Move down".
+
+**F5. Folders and tags.** Put a deck in one folder, and give it up to 10 tags. Deleting a folder
+keeps its decks and moves them to "Unfiled".
+
+**F6. Search and filter.** Search deck titles, descriptions, tags and card text. Narrow the results
+by tag, folder or study status (due, new or later).
+
+### Studying
+
+**F7. Review session.** Study one deck, or everything that is due. Cards flip with an animation and
+can show a hint. Press `Space` to flip and `1` to `4` to rate. A card rated Again comes back before
+the session ends.
+
+**F8. Spaced repetition.** The SM-2 algorithm uses your rating (Again, Hard, Good or Easy) to pick
+the next review date: 1 day, then 6 days, then longer each time, scaled by how easy the card is for
+you. A failed card starts over at 1 day. Up to 20 new cards are introduced per day.
+
+**F9. Progress dashboard.** Shows today's goal, current and longest streak, accuracy, a chart of
+reviews per day (also available as a table) and how many cards are new, learning or mature.
+
+### AI and importing
+
+**F10. AI card generation.** Paste up to 8,000 characters of notes and ask for up to 20 cards. Edit,
+accept or reject each suggestion; nothing is saved until you choose. There is a daily limit per
+person (20 by default), and the API key stays on the server.
+
+**F11. CSV import and export.** Export one deck or all of them. Importing shows a preview of what
+will happen and any problem rows before anything is saved. Nothing existing is overwritten.
+
+### Sharing and moderation
+
+**F12. Public sharing.** On a deck's page, make it public to get a hard-to-guess link that works
+without an account. Visitors can read but not edit. Turning sharing off kills the old link.
+
+**F13. Clone a shared deck.** A signed-in user can copy a shared deck into their own private decks,
+with credit to the author. Review history is not copied.
+
+**F14. Report and moderate.** Users can report a shared deck. Admins review reports on
+`/moderation` and can dismiss them, unpublish a deck (the owner is told why) or restore it.
+
+### Staying on track
+
+**F15. Daily goal and email reminders.** Choose how many cards to study each day (1 to 500, default
+20). The home page shows your progress toward it. Opt in to one reminder email a day at an hour you
+pick; it is skipped if you met the goal or nothing is due, and every email has an unsubscribe link.
 
 ## Local setup
 
-```bash
-cp .env.example .env                 # then set DJANGO_SECRET_KEY
-docker compose up -d db              # Postgres on localhost:5432
+You need:
 
-# API  (http://localhost:8000/api/health/)
+- [Git](https://git-scm.com/)
+- [Docker](https://docs.docker.com/get-docker/) for the database (or your own PostgreSQL 16)
+- [uv](https://docs.astral.sh/uv/) and Python 3.10 or newer (CI uses 3.12)
+- [Node.js](https://nodejs.org/) 22, with npm
+
+### 1. Get the code and configure it
+
+```bash
+git clone https://github.com/christiannngg/web-app-final-project.git
+cd web-app-final-project
+cp .env.example .env
+python3 -c "import secrets; print(secrets.token_urlsafe(60))"
+```
+
+Open `.env` and set `DJANGO_SECRET_KEY` to the string that last command printed. The other defaults
+work for local development.
+
+### 2. Start the database and the API (terminal 1)
+
+```bash
+docker compose up -d db              # Postgres on localhost:5432
 cd backend
 uv sync
 uv run python manage.py migrate
-uv run python manage.py runserver
-
-# Frontend  (http://localhost:5173, proxies /api to Django)
-cd frontend
-npm install
-npm run dev
+uv run python manage.py runserver    # keeps running
 ```
 
-Optional demo data: `SEED_DEMO_PASSWORD=... uv run python manage.py seed` (add `--share` to
-publish the first demo deck and print its public link).
+<http://localhost:8000/api/health/> should show `{"status":"ok","database":"ok"}`.
+
+If you use your own PostgreSQL, skip the Docker line and point `DATABASE_URL` in `.env` at it.
+
+### 3. Start the frontend (terminal 2, from the repository root)
+
+```bash
+cd frontend
+npm install
+npm run dev                          # keeps running
+```
+
+Open <http://localhost:5173> and sign up. The dev server forwards `/api` to Django.
+
+### 4. Optional extras (from `backend/`)
+
+- **Demo data** (3 decks, 40 cards, account `demo@example.com`):
+
+  ```bash
+  SEED_DEMO_PASSWORD='choose-a-strong-one' uv run python manage.py seed --share
+  ```
+
+  `--share` also publishes one deck and prints its public link, to try F12 to F14.
+- **AI generation:** set `AI_API_KEY` in `.env` to an OpenAI key. To try it without a key, set
+  `AI_PROVIDER=fake` (works only with `DJANGO_DEBUG=true`). Restart the API after editing `.env`.
+- **Admin account** (for `/moderation`): `uv run python manage.py set_admin you@example.com`
+  after signing up with that address, then reload the page.
+- **Reminder emails:** `uv run python manage.py send_reminders` sends what is due. In development
+  the email is printed in the terminal.
 
 ## Environment variables
 
@@ -98,9 +246,14 @@ Frontend (Vercel): `PROXY_SHARED_SECRET` only. No `VITE_` variables, so no secre
 ## Checks (same as CI)
 
 ```bash
-cd backend  && uv run ruff check . && uv run ruff format --check . && uv run pytest
-cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+# each line starts from the repository root; Postgres must be running
+(cd backend  && uv run ruff check . && uv run ruff format --check . && uv run pytest)
+(cd frontend && npm run lint && npm run typecheck && npm test && npm run build)
 ```
+
+CI runs without a `.env` file. With one present, the test
+`test_production_refuses_to_start_without_a_secret_key_or_database` fails locally, because Django
+reads the secret key from the file.
 
 Extra audit scripts:
 
@@ -111,6 +264,29 @@ python scripts/smoke.py https://your-app.vercel.app --share-slug AbC123xyz
 bash scripts/backup_db.sh --check                     # then without --check to dump
 node frontend/scripts/audit-live.mjs https://your-app.vercel.app   # browser audit (needs Playwright)
 ```
+
+## Architecture
+
+```text
+Browser  --HTTPS-->  Vercel (static React app + middleware.ts)
+                        |  /api/*  proxied, adds PROXY_SHARED_SECRET so the API sees real client IPs
+                        v
+                     Railway: Django + DRF (gunicorn)  -->  PostgreSQL
+                        ^                                   (decks, cards, review logs, avatars)
+                        |  server-side only
+                     OpenAI (card generation)   SMTP (reminders)
+```
+
+- `backend/apps/`: `accounts` (users, sessions, avatars), `decks` (decks, cards, folders, tags),
+  `study` (SM-2, reviews, stats, reminders), `search`, `portability` (CSV), `ai`, `sharing`
+  (public links, clones, reports, moderation), `core` (permissions, throttles, seed, API docs).
+- `frontend/src/`: `pages/`, `components/`, `stores/` (Zustand), `api/` (client with single-flight
+  token refresh), `lib/`.
+- Sessions: a 15-minute access token kept in memory, plus a single-use refresh token in an
+  `HttpOnly`, `SameSite=Strict` cookie. A reply that was lost on the way can be retried within
+  5 seconds; replaying a stolen token later ends the whole login.
+- API reference: `docs/openapi.yaml` (OpenAPI 3, generated by drf-spectacular, kept up to date by a
+  test). Regenerate with `uv run python manage.py spectacular --file ../docs/openapi.yaml`.
 
 ## Security summary
 
@@ -130,6 +306,46 @@ node frontend/scripts/audit-live.mjs https://your-app.vercel.app   # browser aud
   (`--dry-run` to preview).
 - `python manage.py send_reminders` (hourly): sends due reminder emails.
 - Deployment steps, cron setup, backups and the demo script: `docs/RUNBOOK.md`.
+
+## Deploy (Railway API + Postgres, Vercel frontend)
+
+1. **Railway**: New project, deploy this repo, set the service **Root Directory** to `backend`.
+   In the service's **Settings**, confirm these are applied. `backend/railway.toml` only counts
+   if the service's config file path is `/backend/railway.toml`, and Railway is retiring that
+   file format, so entering them in the dashboard is the safer choice:
+
+    | Setting            | Value                                                                                                                                                    |
+    | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+    | Pre-deploy command | `python manage.py migrate --noinput` (click **Add pre-deploy step** under Start Command to show the field)                                               |
+    | Start command      | `/bin/sh -c 'python manage.py collectstatic --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --access-logfile -'`                 |
+    | Healthcheck path   | `/api/health/`                                                                                                                                           |
+
+   Railway stages dashboard changes: deploy them from the banner that appears.
+
+   Add the **PostgreSQL** plugin, then set these variables on the API service:
+
+    | Variable               | Value                                                                               |
+    | ---------------------- | ----------------------------------------------------------------------------------- |
+    | `DJANGO_SECRET_KEY`    | long random string (`python -c "import secrets; print(secrets.token_urlsafe(60))"`) |
+    | `DJANGO_DEBUG`         | `false`                                                                             |
+    | `DJANGO_ALLOWED_HOSTS` | your Railway domain and `healthcheck.railway.app` (comma separated)                 |
+    | `PROXY_SHARED_SECRET`  | long random string (`openssl rand -hex 32`); use the same value on Vercel           |
+    | `DATABASE_URL`         | `${{Postgres.DATABASE_URL}}` (reference the plugin)                                 |
+    | `CORS_ALLOWED_ORIGINS` | your exact Vercel URL, e.g. `https://flashcards.vercel.app` (no trailing slash)     |
+    | `CSRF_TRUSTED_ORIGINS` | same as above (logins are refused from any other origin)                            |
+
+    Optional: `DJANGO_ADMIN_ENABLED=true` to expose `/admin/` (off by default).
+
+    Generate a public domain under Settings → Networking.
+
+2. **Vercel**: import the repo and set **Root Directory** to `frontend` (Vite preset). Add the
+   environment variable `PROXY_SHARED_SECRET` with the same value as on Railway, so rate limits
+   see each visitor's own IP address. No `VITE_` variables are needed. If your Railway domain is
+   different, change `API_ORIGIN` in `frontend/middleware.ts`. `vercel.json` adds the SPA rewrite
+   and security headers. A variable change applies from the next deployment.
+3. Check `https://your-app.vercel.app/api/health/` returns `{"status":"ok","database":"ok"}`,
+   then register and log in. Logins work only on origins listed in `CSRF_TRUSTED_ORIGINS`, so
+   Vercel preview URLs are refused.
 
 ## API and feature reference
 
@@ -367,7 +583,7 @@ Languages and Geography (one deck is left unfiled) and with tags. The content is
 - Safe to run again: anything already there is left alone, so nothing is duplicated and edits
   survive. `--reset` deletes the demo user's decks, folders and tags and rebuilds them.
 - Only works on a non-admin demo account, and refuses to run when `DJANGO_DEBUG` is off unless
-  `--allow-production` is given (that is how it will be used for the live demo in Sprint 6).
+  `--allow-production` is given (use that to load demo data on the live site).
 
 ### Sessions in the frontend
 
@@ -381,43 +597,3 @@ Languages and Geography (one deck is left unfiled) and with tags. The content is
 - When the session can no longer be refreshed, the user is sent to `/login` with a message and
   returned to the same page after logging in.
 - Logging in or out in one tab updates the other open tabs.
-
-## Deploy (Railway API + Postgres, Vercel frontend)
-
-1. **Railway**: New project, deploy this repo, set the service **Root Directory** to `backend`.
-   In the service's **Settings**, confirm these are applied. `backend/railway.toml` only counts
-   if the service's config file path is `/backend/railway.toml`, and Railway is retiring that
-   file format, so entering them in the dashboard is the safer choice:
-
-    | Setting            | Value                                                                                                                                                    |
-    | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-    | Pre-deploy command | `python manage.py migrate --noinput` (click **Add pre-deploy step** under Start Command to show the field)                                               |
-    | Start command      | `/bin/sh -c 'python manage.py collectstatic --noinput && exec gunicorn config.wsgi --bind 0.0.0.0:$PORT --workers 2 --access-logfile -'`                 |
-    | Healthcheck path   | `/api/health/`                                                                                                                                           |
-
-   Railway stages dashboard changes: deploy them from the banner that appears.
-
-   Add the **PostgreSQL** plugin, then set these variables on the API service:
-
-    | Variable               | Value                                                                               |
-    | ---------------------- | ----------------------------------------------------------------------------------- |
-    | `DJANGO_SECRET_KEY`    | long random string (`python -c "import secrets; print(secrets.token_urlsafe(60))"`) |
-    | `DJANGO_DEBUG`         | `false`                                                                             |
-    | `DJANGO_ALLOWED_HOSTS` | your Railway domain and `healthcheck.railway.app` (comma separated)                 |
-    | `PROXY_SHARED_SECRET`  | long random string (`openssl rand -hex 32`); use the same value on Vercel           |
-    | `DATABASE_URL`         | `${{Postgres.DATABASE_URL}}` (reference the plugin)                                 |
-    | `CORS_ALLOWED_ORIGINS` | your exact Vercel URL, e.g. `https://flashcards.vercel.app` (no trailing slash)     |
-    | `CSRF_TRUSTED_ORIGINS` | same as above (logins are refused from any other origin)                            |
-
-    Optional: `DJANGO_ADMIN_ENABLED=true` to expose `/admin/` (off by default).
-
-    Generate a public domain under Settings → Networking.
-
-2. **Vercel**: import the repo and set **Root Directory** to `frontend` (Vite preset). Add the
-   environment variable `PROXY_SHARED_SECRET` with the same value as on Railway, so rate limits
-   see each visitor's own IP address. No `VITE_` variables are needed. If your Railway domain is
-   different, change `API_ORIGIN` in `frontend/middleware.ts`. `vercel.json` adds the SPA rewrite
-   and security headers. A variable change applies from the next deployment.
-3. Check `https://your-app.vercel.app/api/health/` returns `{"status":"ok","database":"ok"}`,
-   then register and log in. Logins work only on origins listed in `CSRF_TRUSTED_ORIGINS`, so
-   Vercel preview URLs are refused.
