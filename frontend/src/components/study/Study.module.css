@@ -14,6 +14,7 @@
 }
 .top h1 {
   margin: 0;
+  letter-spacing: var(--letter-spacing-tight);
   font-size: var(--font-size-xl);
   overflow-wrap: anywhere;
 }
@@ -25,13 +26,14 @@
 .progress {
   height: 0.75rem;
   overflow: hidden;
-  background: var(--color-surface);
+  background: var(--color-card);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
 }
 .progressFill {
   height: 100%;
-  background: var(--color-primary);
+  background: var(--color-accent);
+  box-shadow: inset -2px 0 0 var(--color-primary);
   transition: width 0.3s ease;
 }
 
@@ -66,14 +68,16 @@
   padding: var(--space-5);
   overflow: auto;
   text-align: center;
-  background: var(--color-bg);
-  border: 2px solid var(--color-border);
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-md);
   backface-visibility: hidden;
 }
 .back {
   transform: rotateY(180deg);
+  background: var(--color-tint-blue);
+  border-color: var(--color-pastel-blue);
 }
 .side {
   margin: 0;
@@ -86,6 +90,8 @@
 .text {
   margin: 0;
   font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-tight);
   overflow-wrap: anywhere;
   white-space: pre-wrap; /* keep the line breaks as typed */
 }
@@ -98,12 +104,13 @@
 }
 .badge {
   align-self: flex-start;
-  padding: var(--space-1) var(--space-2);
-  color: var(--color-info-text);
-  background: var(--color-info-bg);
-  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent-border);
+  border-radius: var(--radius-pill);
   font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
 }
 
 /* No turning for people who asked their system for less motion: the faces just swap. */
@@ -137,8 +144,10 @@
 kbd {
   padding: 0 var(--space-2);
   font-family: var(--font-mono);
-  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-key);
 }
 .problem {
   padding: var(--space-3) var(--space-4);
@@ -163,7 +172,37 @@ kbd {
   padding: 0;
   list-style: none;
 }
+.stats li {
+  min-width: 8rem;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-card);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
 .stats strong {
   display: block;
   font-size: var(--font-size-2xl);
+}
+
+/* Again, Hard, Good, Easy: one pastel each. The words carry the meaning, not the colour. */
+.ratings button:nth-child(1) {
+  background: var(--color-pastel-pink);
+  color: var(--color-text);
+  border-color: var(--color-pastel-pink);
+}
+.ratings button:nth-child(2) {
+  background: var(--color-accent);
+  color: var(--color-text);
+  border-color: var(--color-accent-border);
+}
+.ratings button:nth-child(3) {
+  background: var(--color-pastel-green);
+  color: var(--color-text);
+  border-color: var(--color-pastel-green);
+}
+.ratings button:nth-child(4) {
+  background: var(--color-pastel-blue);
+  color: var(--color-text);
+  border-color: var(--color-pastel-blue);
 }

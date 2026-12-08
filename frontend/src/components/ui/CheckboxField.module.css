@@ -14,7 +14,7 @@
   display: inline-block;
   min-height: var(--tap-target);
   padding-top: 0.45rem;
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-bold);
 }
 .hint {
   margin: calc(-1 * var(--space-2)) 0 0;

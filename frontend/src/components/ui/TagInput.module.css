@@ -12,8 +12,10 @@
   max-width: 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-card);
+  box-shadow: var(--shadow-key);
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
 }
 .chipText {
   min-width: 0;

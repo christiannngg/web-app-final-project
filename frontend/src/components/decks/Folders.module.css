@@ -58,23 +58,25 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-md);
   color: var(--color-text);
+  font-weight: var(--font-weight-bold);
   text-decoration: none;
 }
 .folderLink:hover {
-  background: var(--color-border-subtle);
+  background: var(--color-surface);
 }
 .folderLink[aria-current="page"] {
-  background: var(--color-surface);
-  font-weight: var(--font-weight-semibold);
-  box-shadow: inset 3px 0 0 var(--color-border);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 .folderName {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .count {
   flex: none;
   color: var(--color-text-muted);
+  font-family: var(--font-mono);
   font-size: var(--font-size-sm);
 }
 .branch {
@@ -103,10 +105,12 @@
 }
 .tag {
   padding: 0 var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  box-shadow: var(--shadow-key);
   font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
   overflow-wrap: anywhere;
 }
 .where {
@@ -114,4 +118,33 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
   overflow-wrap: anywhere;
+}
+
+/* Small colour square before each folder name (decorative) */
+.folderLink > span:first-child::before {
+  content: "";
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-right: var(--space-2);
+  vertical-align: -0.1em;
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent-border);
+  border-radius: 0.25rem;
+}
+.tree > li:nth-child(4n + 2) .folderLink > span:first-child::before {
+  background: var(--color-pastel-blue);
+  border-color: var(--color-pastel-blue);
+}
+.tree > li:nth-child(4n + 3) .folderLink > span:first-child::before {
+  background: var(--color-pastel-pink);
+  border-color: var(--color-pastel-pink);
+}
+.tree > li:nth-child(4n) .folderLink > span:first-child::before {
+  background: var(--color-pastel-green);
+  border-color: var(--color-pastel-green);
+}
+.folderLink[aria-current="page"] .count {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 }

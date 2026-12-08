@@ -1,0 +1,150 @@
+/* The big headline with one word marked in yellow */
+.title {
+  max-width: 16ch;
+  font-size: clamp(2.5rem, 1.25rem + 5.5vw, 5rem);
+  line-height: 1;
+}
+.highlight {
+  display: inline-block;
+  padding: 0 0.15em 0.05em;
+  background: var(--color-accent);
+  color: var(--color-text);
+  border-radius: var(--radius-md);
+}
+
+/* Quick actions: each one is the top card of a little stack that fans out on hover or focus */
+.actions {
+  margin-top: var(--space-6);
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+.status::before {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  background: var(--color-pastel-green);
+  border: 1px solid var(--color-success-text);
+  border-radius: 50%;
+}
+.grid {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 48rem) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.stack {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+}
+.stack::before,
+.stack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-card);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.2s ease;
+}
+.stack::before {
+  transform: rotate(-1.5deg);
+}
+.stack::after {
+  transform: rotate(1.5deg);
+  background: var(--fill);
+}
+.stack:hover::before,
+.stack:focus-within::before {
+  transform: rotate(-4deg) translateX(-4px);
+}
+.stack:hover::after,
+.stack:focus-within::after {
+  transform: rotate(4deg) translateX(4px);
+}
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-5);
+  background: var(--fill);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.card:hover,
+.card:focus-visible {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+.card:active {
+  transform: translateY(0);
+}
+.icon {
+  width: 3rem;
+  height: 3rem;
+  padding: var(--space-3);
+  background: var(--color-card);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-key);
+  fill: none;
+  stroke: var(--color-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cardTitle {
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: var(--letter-spacing-tight);
+  line-height: var(--line-height-tight);
+}
+.cardText {
+  flex: 1;
+  font-weight: var(--font-weight-regular);
+}
+.cta {
+  padding: var(--space-1) var(--space-4);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+}
+/* The arrow is decoration, so screen readers are given an empty alternative */
+.cta::after {
+  content: " →" / "";
+}
+.study {
+  --fill: var(--color-accent);
+  --edge: var(--color-accent-border);
+}
+.decks {
+  --fill: var(--color-tint-blue);
+  --edge: var(--color-pastel-blue);
+}
+.account {
+  --fill: var(--color-tint-pink);
+  --edge: var(--color-pastel-pink);
+}

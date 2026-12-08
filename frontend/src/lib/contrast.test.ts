@@ -25,6 +25,15 @@ const TEXT_PAIRS: [string, string][] = [
   ["color-success-text", "color-success-bg"],
   ["color-error-text", "color-error-bg"],
   ["color-info-text", "color-info-bg"],
+  ["color-text", "color-card"],
+  ["color-text-muted", "color-card"],
+  ["color-text", "color-accent"],
+  ["color-text", "color-accent-soft"],
+  ["color-text-muted", "color-accent-soft"],
+  ...["blue", "pink", "green"].flatMap((hue): [string, string][] => [
+    ["color-text", `color-pastel-${hue}`],
+    ["color-text-muted", `color-tint-${hue}`],
+  ]),
 ];
 
 describe("design token contrast (WCAG AA)", () => {
@@ -36,7 +45,7 @@ describe("design token contrast (WCAG AA)", () => {
     expect(contrastRatio(tokens[fg], tokens[bg])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("form/UI borders are at least 3:1 against the page background", () => {
-    expect(contrastRatio(tokens["color-border"], tokens["color-bg"])).toBeGreaterThanOrEqual(3);
+  it.each(["color-bg", "color-card"])("form/UI borders are at least 3:1 against %s", (bg) => {
+    expect(contrastRatio(tokens["color-border"], tokens[bg])).toBeGreaterThanOrEqual(3);
   });
 });
